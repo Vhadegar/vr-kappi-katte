@@ -8,8 +8,8 @@ from fastapi import HTTPException
 from kk.db import one, rows
 from kk.security import require_role, hash_password
 
-CATEGORIES = {'Veg': 'VEG', 'Non-veg': 'NON_VEG', 'Alcohol': 'ALCOHOL', 'Beverages': 'BEVERAGES'}
-LABELS = {v: k for k, v in CATEGORIES.items()}
+CATEGORIES = {'Veg': 'VEG', 'Beverages': 'BEVERAGES'}
+LABELS = {'NON_VEG': 'Non-veg', 'ALCOHOL': 'Alcohol', **{v: k for k, v in CATEGORIES.items()}}
 
 
 def amount(value):
@@ -71,12 +71,12 @@ def order(c, oid, user):
 def state(c, user):
     menu = [dict(id=i['MenuItemId'], name=i['Name'], unit=i['Unit'], category=LABELS[i['CategoryCode']],
                  price=cents(i['Price']), tax=str(i['TaxRate']), active=bool(i['IsAvailable']))
-            for i in rows(c, 'SELECT * FROM dbo.MenuItems WHERE RestaurantId=? ORDER BY CategoryCode,Name', user['RestaurantId'])]
+            for i in rows(c, "SELECT * FROM dbo.MenuItems WHERE RestaurantId=? AND CategoryCode IN ('VEG','BEVERAGES') ORDER BY CategoryCode,Name", user['RestaurantId'])]
     tables = one(c, 'SELECT COUNT(*) AS n FROM dbo.DiningTables WHERE RestaurantId=? AND IsActive=1', user['RestaurantId'])['n']
     ids = rows(c, "SELECT OrderId FROM dbo.Orders WHERE RestaurantId=? AND Status='OPEN'", user['RestaurantId'])
     all_orders=[order(c,r['OrderId'],user) for r in ids]
     return dict(menu=menu, tables=tables, orders=[o for o in all_orders if o['order_type']=='DINE_IN'],parcels=[o for o in all_orders if o['order_type']=='PARCEL'],
-                user=dict(username=user['Username'], name=user['DisplayName'], role=user['RoleCode']),
+                user=dict(username=user['Username'], name=user['DisplayName'].replace('VR Kappi Katte', 'Kaapi Katte'), role=user['RoleCode']),
                 subscription=subscription(c, user))
 
 
@@ -176,8 +176,8 @@ def mutate(c, user, p):
 
     if action == 'add':
         m = one(c, 'SELECT * FROM dbo.MenuItems WHERE MenuItemId=? AND RestaurantId=? AND IsAvailable=1', int(p['item']), rid)
-        if not m:
-            raise ValueError('Item is unavailable.')
+        if not m or m['CategoryCode'] not in CATEGORIES.values():
+            raise ValueError('Item is unavailable. This cafe serves vegetarian items and beverages only.')
         line = one(c, '''SELECT OrderItemId,Quantity FROM dbo.OrderItems WHERE OrderId=? AND MenuItemId=?
             AND UnitPrice=? AND TaxRate=? AND ItemName=? AND CategoryCode=? AND Unit=?''', oid, m['MenuItemId'], m['Price'], m['TaxRate'], m['Name'], m['CategoryCode'], m['Unit'])
         if line:

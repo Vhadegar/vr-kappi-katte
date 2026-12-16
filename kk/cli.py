@@ -25,8 +25,8 @@ def provision(username):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='VR Kappi Katte FastAPI + SQL Server')
-    parser.add_argument('--init-db', action='store_true', help='Create/update VR Kappi Katte schema and starter records')
+    parser = argparse.ArgumentParser(description='Kaapi Katte FastAPI + SQL Server')
+    parser.add_argument('--init-db', action='store_true', help='Create/update Kaapi Katte schema and starter records')
     parser.add_argument('--set-password', metavar='USERNAME', help='Securely set password locally; enables account')
     parser.add_argument('--reset-password', action='store_true', help='Reset vr_owner password')
     parser.add_argument('--check-db', action='store_true')

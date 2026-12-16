@@ -25,7 +25,7 @@ def validate_row(p):
     name,unit=text(p.get('name')),text(p.get('unit')) or 'portion'
     category=text(p.get('category'))
     categories={k.casefold():k for k in service.CATEGORIES}
-    if category.casefold() not in categories:raise ValueError('Category must be Veg, Non-veg, Alcohol or Beverages.')
+    if category.casefold() not in categories:raise ValueError('Category must be Veg or Beverages.')
     if not name or len(name)>100 or len(unit)>30:raise ValueError('Name is required (up to 100 characters); unit up to 30 characters.')
     if text(p.get('price'))=='':raise ValueError('Price is required; enter 0 explicitly for a free item.')
     price=service.amount(p['price'])

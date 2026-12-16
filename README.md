@@ -1,4 +1,4 @@
-# VR Kappi Katte Billing
+# Kaapi Katte Billing
 
 Independent cafe edition built from the local KK Dhaba application. Python/FastAPI and SQL Server with Windows Authentication; a browser counter for desktop and mobile.
 
@@ -34,7 +34,7 @@ Pair the printer on the counter device and install its vendor driver or print se
 
 Local port: 8096. START-LAN.bat permits access on a trusted private LAN. The database name guard rejects KK_Dhaba, protecting the other shop even if the wrong database name is supplied.
 
-For background startup, run INSTALL-AUTOSTART.ps1 in Administrator PowerShell as the Windows account with SQL access. It creates the separate task `VR Kappi Katte Billing` and logs to data/logs/autostart.log. The supervisor binds to loopback port 8096.
+For background startup, run INSTALL-AUTOSTART.ps1 in Administrator PowerShell as the Windows account with SQL access. It creates the separate task `Kaapi Katte Billing` and logs to data/logs/autostart.log. The supervisor binds to loopback port 8096.
 
 Remote HTTPS is NOT configured. kappikatte.example.com is a placeholder. Arrange a real hostname and a separate route to http://127.0.0.1:8096 in the Dell's existing shared tunnel. Do not replace the other shops' routes. Set VR_PUBLIC_ORIGIN and VR_COOKIE_SECURE=yes in .env before remote use. The optional fixed-tunnel scripts are inherited tools and need the actual hostname configured first.
 
@@ -53,3 +53,5 @@ SQL integration tests require an explicitly configured VR_Kappi_Katte_Test_* dat
 ## Takeaway counter update
 
 Table navigation and table-count settings are removed on desktop and mobile. Existing historical records remain in the database. No SQL migration is required. Pull main in the Git checkout, restart the cafe app and refresh the browser.
+
+The shop name is Kaapi Katte (ಕಾಫಿ ಕಟ್ಟೆ). Menu creation and Excel imports accept only Veg and Beverages. Existing non-vegetarian/alcohol menu records are excluded from the counter; historical bill lines remain readable. Technical database and account names are retained for existing installations.

@@ -50,7 +50,7 @@ def test_public_verification_distinguishes_unreachable_and_wrong_app(monkeypatch
     response.read=Mock(return_value=b'{"name":"Other app"}')
     monkeypatch.setattr(fixed_https.urllib.request,'urlopen',Mock(return_value=response))
     assert not fixed_https.public_ready('https://kappikatte.example.com')
-    response.read=Mock(return_value=b'{"name":"VR Kappi Katte POS"}')
+    response.read=Mock(return_value=json.dumps({'name':'Kaapi Katte · ಕಾಫಿ ಕಟ್ಟೆ'}).encode('utf-8'))
     assert fixed_https.public_ready('https://kappikatte.example.com')
 
 

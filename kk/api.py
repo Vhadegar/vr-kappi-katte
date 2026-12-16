@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from kk.db import ROOT, connect, one, rows
 from kk import security, service, finance, receivables, menu_import
 
-app = FastAPI(title='VR Kappi Katte POS', docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title='Kaapi Katte POS', docs_url=None, redoc_url=None, openapi_url=None)
 log = logging.getLogger('kk')
 
 

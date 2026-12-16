@@ -85,7 +85,7 @@ def configure(host_override=None,reauthorize=False):
         subprocess.run([executable,'tunnel','create',TUNNEL_NAME],check=True)
         matches=list_tunnels(executable)
     if len(matches)!=1:
-        raise ValueError('Could not identify the dedicated VR Kappi Katte tunnel.')
+        raise ValueError('Could not identify the dedicated Kaapi Katte tunnel.')
     tunnel_id=str(UUID(matches[0]['id']))
     credentials=home/(tunnel_id+'.json')
     if not credentials.is_file():
@@ -120,13 +120,13 @@ def public_ready(url):
     try:
         request=urllib.request.Request(url+'/manifest.webmanifest',headers={'Accept':'application/manifest+json'})
         with urllib.request.urlopen(request,timeout=10) as response:
-            return response.status==200 and json.load(response).get('name')=='VR Kappi Katte POS'
+            return response.status==200 and json.load(response).get('name')=='Kaapi Katte · ಕಾಫಿ ಕಟ್ಟೆ'
     except (OSError,ValueError):
         return False
 
 
 def main():
-    parser=argparse.ArgumentParser(description='VR Kappi Katte permanent Cloudflare HTTPS')
+    parser=argparse.ArgumentParser(description='Kaapi Katte permanent Cloudflare HTTPS')
     parser.add_argument('--configure',action='store_true')
     parser.add_argument('--app-only',action='store_true',help='Use an already-running Cloudflare connector with a dashboard route')
     parser.add_argument('--hostname',help='Save the new hostname after successful configuration')

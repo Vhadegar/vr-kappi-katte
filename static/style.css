@@ -31,7 +31,7 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
 }
 .menu-import-dialog{width:1000px;max-width:95vw;max-height:90dvh;overflow:auto}.menu-import-dialog .receipt-list{max-height:40vh}.menu-import-dialog a{color:var(--green);font-weight:600}
 
-/* VR Kappi Katte cafe palette */
+/* Kaapi Katte cafe palette */
 :root{--green:#684331;--dark:#30241f;--cream:#faf6ef} body{background:#faf6ef} .brandmark{background:#684331;color:#fff1d9} .login{background:radial-gradient(ellipse at top left,#ead6b8,transparent 60%),#faf6ef} .eyebrow{letter-spacing:.15em}
 
 :root{--bg:#faf6ef;--ink:#30241f;--line:#e8dfd2;--muted:#887a70}.primary:hover{background:#422d24}nav .active{background:#f2e8da}.logo{font-size:18px}
@@ -39,3 +39,5 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
 @media print{#printArea{width:var(--receipt-width,48mm);max-width:100%;font-size:10px}#printArea h1{font-size:17px;overflow-wrap:anywhere}#printArea h2{font-size:14px}#printArea table{font-size:10px;table-layout:fixed}#printArea td:first-child,#printArea th:first-child{width:50%;overflow-wrap:anywhere}#printArea td,#printArea th{padding:5px 1px}#printArea p{overflow-wrap:anywhere}@page{margin:2mm}}
 
 @media(max-width:800px){#mobileNav{grid-template-columns:repeat(3,1fr)}}
+
+.kannada-name{display:block;font-family:"Nirmala UI","Noto Sans Kannada",sans-serif;font-size:16px;margin:6px 0;color:var(--green)}

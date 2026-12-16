@@ -13,17 +13,17 @@ SELECT v.Code,v.Description FROM (VALUES
 WHERE NOT EXISTS(SELECT 1 FROM dbo.AppRoles r WHERE r.RoleCode=v.Code);
 
 DECLARE @RestaurantId int;
-SELECT TOP(1) @RestaurantId=RestaurantId FROM dbo.Restaurants WHERE Name=N'VR Kappi Katte' ORDER BY RestaurantId;
+SELECT TOP(1) @RestaurantId=RestaurantId FROM dbo.Restaurants WHERE Name IN (N'VR Kappi Katte',N'Kaapi Katte') ORDER BY RestaurantId;
 IF @RestaurantId IS NULL
 BEGIN
-    INSERT dbo.Restaurants(Name) VALUES(N'VR Kappi Katte');
+    INSERT dbo.Restaurants(Name) VALUES(N'Kaapi Katte');
     SET @RestaurantId=CONVERT(int,SCOPE_IDENTITY());
 END;
 
 INSERT dbo.AppUsers(RestaurantId,Username,DisplayName,RoleCode)
 SELECT @RestaurantId,v.Username,v.DisplayName,v.RoleCode FROM (VALUES
-(N'vr_owner',N'VR Kappi Katte Owner','OWNER'),
-(N'vr_staff',N'VR Kappi Katte Staff','STAFF'),
+(N'vr_owner',N'Kaapi Katte Owner','OWNER'),
+(N'vr_staff',N'Kaapi Katte Staff','STAFF'),
 (N'vr_admin',N'Application Administrator','ADMIN')) v(Username,DisplayName,RoleCode)
 WHERE NOT EXISTS(SELECT 1 FROM dbo.AppUsers u WHERE u.Username=v.Username);
 

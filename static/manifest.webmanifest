@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "VR Kappi Katte POS",
-  "short_name": "VR Kappi",
-  "description": "Table orders, bills, cash flow and stock for VR Kappi Katte",
+  "name": "Kaapi Katte · ಕಾಫಿ ಕಟ್ಟೆ",
+  "short_name": "Kaapi Katte",
+  "description": "Vegetarian takeaway billing for Kaapi Katte",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
