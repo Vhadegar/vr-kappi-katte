@@ -67,9 +67,9 @@ def one(c, sql, *params):
 
 
 def check_schema(c):
-    info = one(c, "SELECT OBJECT_ID('dbo.AppSessions') AS Sessions,OBJECT_ID('dbo.StockItems') AS Stock,OBJECT_ID('dbo.FinanceRequests') AS Finance,OBJECT_ID('dbo.PurchaseInvoices') AS Purchases,OBJECT_ID('dbo.Customers') AS Customers,COL_LENGTH('dbo.Orders','OrderType') AS Parcel,OBJECT_ID('dbo.LoyaltyCoupons') AS Loyalty")
+    info = one(c, "SELECT OBJECT_ID('dbo.AppSessions') AS Sessions,OBJECT_ID('dbo.StockItems') AS Stock,OBJECT_ID('dbo.FinanceRequests') AS Finance,OBJECT_ID('dbo.PurchaseInvoices') AS Purchases,OBJECT_ID('dbo.Customers') AS Customers,COL_LENGTH('dbo.Orders','OrderType') AS Parcel,OBJECT_ID('dbo.LoyaltyCoupons') AS Loyalty,COL_LENGTH('dbo.Orders','SuccessfulNumber') AS Numbering")
     if not info or not all(info.values()):
-        raise ValueError('Database upgrade or permissions are incomplete. Ask the SQL administrator to run scripts 08,09,10,11,12,13,14,15 (and 01,02,03,06,07 for a new database).')
+        raise ValueError('Database upgrade or permissions are incomplete. Ask the SQL administrator to run scripts 08,09,10,11,12,13,14,15,17 (and 01,02,03,06,07 for a new database).')
 
 
 def initialize():
@@ -79,7 +79,7 @@ def initialize():
     try:
         for filename in ['01_Create_VR_Kappi_Katte.sql', '02_Seed_VR_Kappi_Katte.sql',
                          '03_Billing_Procedures.sql', '06_FastAPI_Sessions.sql',
-                         '08_Cashflow_Expenses_Inventory.sql', '10_Multi_Item_Purchases.sql', '12_Customers_Pending_Partial_Payments.sql', '14_Parcel_Orders.sql', '15_Offers_Loyalty.sql']:
+                         '08_Cashflow_Expenses_Inventory.sql', '10_Multi_Item_Purchases.sql', '12_Customers_Pending_Partial_Payments.sql', '14_Parcel_Orders.sql', '15_Offers_Loyalty.sql', '17_Successful_Order_Numbers.sql']:
             source = (ROOT / 'outputs' / 'sql' / filename).read_text(encoding='utf-8-sig')
             source = source.replace('[VR_Kappi_Katte]', '[' + name + ']').replace("N'VR_Kappi_Katte'", "N'" + name + "'")
             for batch in re.split(r'^\s*GO\s*$', source, flags=re.MULTILINE | re.IGNORECASE):

@@ -152,8 +152,12 @@ def customer_book(c, user, phone):
             ExpiresOn AS expires_on,Status AS status,ReservedOrderId AS reserved_order_id,
             RedeemedOrderId AS redeemed_order_id FROM dbo.LoyaltyCoupons
             WHERE RestaurantId=? AND CustomerId=? ORDER BY CouponId DESC''', user['RestaurantId'], customer['id'])
-        history = rows(c, '''SELECT TOP(50) e.OrderId AS order_id,e.Quantity AS quantity,e.EarnedAt AS earned_at,
-            f.Name AS name FROM dbo.LoyaltyEarnings e JOIN dbo.LoyaltyOffers f ON f.OfferId=e.OfferId
+        from kk.order_numbers import display_number
+        for coupon in coupons:
+            coupon['reserved_order_number']=display_number(c,user['RestaurantId'],coupon['reserved_order_id']) if coupon['reserved_order_id'] else None
+            coupon['redeemed_order_number']=display_number(c,user['RestaurantId'],coupon['redeemed_order_id']) if coupon['redeemed_order_id'] else None
+        history = rows(c, '''SELECT TOP(50) o.SuccessfulNumber AS order_number,e.OrderId AS order_id,e.Quantity AS quantity,e.EarnedAt AS earned_at,
+            f.Name AS name FROM dbo.LoyaltyEarnings e JOIN dbo.LoyaltyOffers f ON f.OfferId=e.OfferId JOIN dbo.Orders o ON o.OrderId=e.OrderId
             WHERE e.RestaurantId=? AND e.CustomerId=? ORDER BY e.EarnedAt DESC,e.OrderId DESC''', user['RestaurantId'], customer['id'])
     return dict(customer=customer, progress=progress, coupons=coupons, history=history, today=data['today'],
                 festivals=[o for o in data['offers'] if o['kind'] == 'FESTIVAL' and o['enabled'] and o['starts_on'] <= data['today'] <= o['ends_on']])

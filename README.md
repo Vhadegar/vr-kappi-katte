@@ -91,3 +91,12 @@ Then restart the scheduled task with `Start-ScheduledTask -TaskName "VR Kappi Ka
 Before live use, verify on an isolated test database: pay for 10 qualifying items with a mobile number, look up the new coupon, redeem it on the next order and confirm it cannot be used again. Check a partial payment, cancellation, expiry and festival discount too. This release's SQL integration tests require `VR_RUN_SQL_TESTS=1` with a reachable SQL Server; they use uniquely named disposable `VR_Kappi_Katte_Test_*` databases and never the live cafe database.
 
 The earlier sample-order reset SQL predates loyalty. Do not reuse it after enabling offers: earnings and coupons now reference orders. Use a separately reviewed reset if test loyalty data needs clearing.
+
+
+## Successful order numbering
+
+Visible order numbers advance only when a bill is finalised (paid, or explicitly moved to pending). Example: after successful order 10, a cancelled draft does not consume 11; the next draft shows 11. Cancelled history remains available without a successful order number. Permanent SQL OrderId values and all foreign-key links are retained.
+
+Open-order numbers are provisional. If several orders are open, their draft numbers follow the current open-order list. Final numbers are assigned in finalisation order under the existing cafe transaction lock. Draft numbers can change when another draft is cancelled or finalised first; finalized numbers do not change. Collecting the balance of a pending bill does not take another number. Bill/invoice numbers remain their existing separate sequence.
+
+Update with the cafe app/task stopped, back up the database, pull main, and run SETUP-DELL.bat (or run outputs/sql/17_Successful_Order_Numbers.sql in SSMS as the schema administrator). Restart the app/task and refresh the browser. Script 17 gives existing paid/pending orders consecutive successful numbers and preserves bills, customer details, coupons, menu, stock and accounts. It is repeatable and preserves already assigned successful numbers. No identity reseeding or transaction deletion is performed.

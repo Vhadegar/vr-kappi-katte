@@ -16,11 +16,12 @@ function renderParcels(){
  $('#newParcel').onclick=newParcel;
  $('#content .section-heading h2').textContent='Open orders';
  $('#content .legend').textContent='Takeaway counter';
- $('#content .tables').innerHTML=parcels.map(p=>`<button class="table ${p.id===selectedParcel?'selected':''}" data-parcel="${p.id}"><span class="number">Order #${p.id}</span><small>${esc(p.customer_name||'Walk-in')} · ${esc(p.opened_on)}</small><span class="amount">${rs(p.total)}</span></button>`).join('')||'<p class="muted">Start a new order to add items.</p>';
+ $('#content .tables').innerHTML=parcels.map(p=>`<button class="table ${p.id===selectedParcel?'selected':''}" data-parcel="${p.id}"><span class="number">${orderLabel(p)}</span><small>${esc(p.customer_name||'Walk-in')} · ${esc(p.opened_on)}</small><span class="amount">${rs(p.total)}</span></button>`).join('')||'<p class="muted">Start a new order to add items.</p>';
  document.querySelectorAll('[data-parcel]').forEach(b=>b.onclick=()=>{selectedParcel=+b.dataset.parcel;render();mobileOpenOrder()});
- $('#content .catalog h2').textContent=o?'Add to Order #'+o.id:'Menu';
- $('#content .order-head h2').textContent=o?'Order #'+o.id:'New order';
+ $('#content .catalog h2').textContent=o?'Add to '+orderLabel(o):'Menu';
+ $('#content .order-head h2').textContent=o?orderLabel(o):'New order';
  if(!o){$('#content .order-head small').textContent='Choose New order to begin';document.querySelectorAll('[data-item]').forEach(b=>b.disabled=true);return}
+ $('#content .order-head small').textContent='Draft number · confirmed when the bill is finalised';
  $('#pendingBill').textContent='Partial payment / pending bill';
  $('#move').hidden=true;
  const packing=document.createElement('button');packing.className='wide';packing.textContent='Packing charge';$('#content .panel-actions').prepend(packing);

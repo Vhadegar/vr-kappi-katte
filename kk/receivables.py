@@ -124,6 +124,8 @@ def finalize_or_pay(c,user,oid,p,full=False):
     status='PENDING' if is_pending else 'PAID'
     c.execute('''UPDATE dbo.Orders SET Status=?,ClosedBy=?,ClosedAt=SYSUTCDATETIME(),DueOn=?,
         PendingAt=CASE WHEN ?='PENDING' AND PendingAt IS NULL THEN SYSUTCDATETIME() ELSE PendingAt END WHERE OrderId=?''',status,user['UserId'],due_on,status,oid)
+    from kk.order_numbers import assign_successful_number
+    assign_successful_number(c,user,oid)
     if status=='PAID':earn_paid_order(c,user,oid)
     audit(c,user,'PENDING_BILL' if is_pending else 'PAID_BILL','ORDER',oid,{'received':paid,'method':p.get('payment'),'received_on':day,'remaining':o['due']-cents(paid),'table_released':True})
     return order(c,oid,user)

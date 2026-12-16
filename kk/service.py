@@ -44,7 +44,11 @@ def subscription(c, user):
 
 
 def order(c, oid, user):
-    o = one(c, """SELECT o.*,t.TableNumber,b.BillId,b.BillNumber,b.Subtotal AS FinalSubtotal,
+    o = one(c, """SELECT o.*,
+        COALESCE(o.SuccessfulNumber,CASE WHEN o.Status='OPEN' THEN
+          (SELECT COALESCE(MAX(n.SuccessfulNumber),0) FROM dbo.Orders n WHERE n.RestaurantId=o.RestaurantId)+
+          (SELECT COUNT_BIG(*) FROM dbo.Orders n WHERE n.RestaurantId=o.RestaurantId AND n.Status='OPEN' AND n.OrderId<=o.OrderId)
+        END) AS DisplayNumber,t.TableNumber,b.BillId,b.BillNumber,b.Subtotal AS FinalSubtotal,
         b.PackingCharge AS FinalPacking,b.Discount AS FinalDiscount,b.TaxTotal AS FinalTax,b.GrandTotal AS FinalTotal,
         CONVERT(date,DATEADD(minute,330,o.OpenedAt)) AS OpenedOn,
         DATEDIFF(day,DATEADD(minute,330,o.OpenedAt),DATEADD(minute,330,SYSUTCDATETIME())) AS AgeDays
@@ -60,7 +64,7 @@ def order(c, oid, user):
     methods={r['method'] for r in receipts}
     from kk.loyalty import coupon_view, bill_rewards
     earned,coupons=bill_rewards(c,user['RestaurantId'],oid)
-    return dict(loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
+    return dict(order_number=o['DisplayNumber'],loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
         note=o['CancellationReason'] or o['Note'] or '',revision=bytes(o['Version']).hex(),lines=lines,
         customer_id=o['CustomerId'],customer_name=o['CustomerName'],customer_phone=o['CustomerPhone'],customer_note=o['CustomerNote'],
         opened_on=o['OpenedOn'].isoformat(),age_days=o['AgeDays'],due_on=o['DueOn'].isoformat() if o['DueOn'] else None,
