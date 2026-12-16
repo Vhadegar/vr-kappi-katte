@@ -41,3 +41,17 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
 @media(max-width:800px){#mobileNav{grid-template-columns:repeat(3,1fr)}}
 
 .kannada-name{display:block;font-family:"Nirmala UI","Noto Sans Kannada",sans-serif;font-size:16px;margin:6px 0;color:var(--green)}
+
+@media print{
+ #printArea .receipt-items{width:100%;border-collapse:collapse;table-layout:fixed}
+ #printArea .receipt-item-col{width:48%}
+ #printArea .receipt-qty-col{width:16%}
+ #printArea .receipt-amount-col{width:36%}
+ #printArea .receipt-kitchen .receipt-item-col{width:80%}
+ #printArea .receipt-kitchen .receipt-qty-col{width:20%}
+ #printArea .receipt-items th,#printArea .receipt-items td{width:auto;vertical-align:top;letter-spacing:normal;line-height:1.35}
+ #printArea .receipt-items .receipt-item{padding-right:3px;overflow-wrap:anywhere}
+ #printArea .receipt-items .receipt-qty{text-align:center;white-space:nowrap;padding-left:2px;padding-right:2px}
+ #printArea .receipt-items .receipt-amount{text-align:right;white-space:nowrap;padding-left:2px}
+ #printArea .receipt-unit{display:block;font-size:9px;margin-top:2px}
+}
