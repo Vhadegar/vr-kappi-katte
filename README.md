@@ -18,7 +18,7 @@ Use a NEW folder such as D:\VRKappiKatte. Do not copy the KK Dhaba .env, data di
 1. Install Python 3.11+, SQL Server and ODBC Driver 17 for SQL Server, as with KK Dhaba.
 2. Run SETUP-DELL.bat under a Windows account allowed to create the new database. Edit .env if the SQL instance is not localhost.
 3. Setup creates VR_Kappi_Katte and asks for passwords for vr_owner, vr_staff and vr_admin. No default passwords exist.
-4. Run START-VR-KAPPI-KATTE.bat, then open http://localhost:8092.
+4. Run START-VR-KAPPI-KATTE.bat, then open http://localhost:8096.
 5. Sign in as vr_admin and configure initial access under Monthly plan. The inherited subscription feature requires explicit access dates before new items can be ordered. No paid renewal is invented.
 6. Sign in as vr_owner. Use Menu manager to add items or edit the sample menu. Sample prices are illustrative; items start disabled, with zero tax. Confirm and enable the actual menu.
 7. Set table count and printer width under Counter settings. Use Parcel orders → New parcel order for takeaway.
@@ -32,11 +32,11 @@ Pair the printer on the counter device and install its vendor driver or print se
 
 ## Hosting and startup
 
-Local port: 8092. START-LAN.bat permits access on a trusted private LAN. The database name guard rejects KK_Dhaba, protecting the other shop even if the wrong database name is supplied.
+Local port: 8096. START-LAN.bat permits access on a trusted private LAN. The database name guard rejects KK_Dhaba, protecting the other shop even if the wrong database name is supplied.
 
-For background startup, run INSTALL-AUTOSTART.ps1 in Administrator PowerShell as the Windows account with SQL access. It creates the separate task `VR Kappi Katte Billing` and logs to data/logs/autostart.log. The supervisor binds to loopback port 8092.
+For background startup, run INSTALL-AUTOSTART.ps1 in Administrator PowerShell as the Windows account with SQL access. It creates the separate task `VR Kappi Katte Billing` and logs to data/logs/autostart.log. The supervisor binds to loopback port 8096.
 
-Remote HTTPS is NOT configured. kappikatte.example.com is a placeholder. Arrange a real hostname and a separate route to http://127.0.0.1:8092 in the Dell's existing shared tunnel. Do not replace the other shops' routes. Set VR_PUBLIC_ORIGIN and VR_COOKIE_SECURE=yes in .env before remote use. The optional fixed-tunnel scripts are inherited tools and need the actual hostname configured first.
+Remote HTTPS is NOT configured. kappikatte.example.com is a placeholder. Arrange a real hostname and a separate route to http://127.0.0.1:8096 in the Dell's existing shared tunnel. Do not replace the other shops' routes. Set VR_PUBLIC_ORIGIN and VR_COOKIE_SECURE=yes in .env before remote use. The optional fixed-tunnel scripts are inherited tools and need the actual hostname configured first.
 
 ## Git and backups
 

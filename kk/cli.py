@@ -32,7 +32,7 @@ def main():
     parser.add_argument('--check-db', action='store_true')
     parser.add_argument('--setup-accounts', action='store_true', help='Provision starter accounts that do not have passwords')
     parser.add_argument('--host', default=os.getenv('VR_HOST', '127.0.0.1'))
-    parser.add_argument('--port', type=int, default=int(os.getenv('VR_PORT', '8092')))
+    parser.add_argument('--port', type=int, default=int(os.getenv('VR_PORT', '8096')))
     args = parser.parse_args()
     try:
         if args.init_db:

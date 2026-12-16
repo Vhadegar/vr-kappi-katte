@@ -16,18 +16,18 @@ def test_hostname_defaults_to_restaurant(monkeypatch):
     assert fixed_https.hostname()=='kappikatte.example.com'
 
 
-@pytest.mark.parametrize('value',['https://kappikatte.example.com','host/path','bad host.in','-bad.example.in','example.in:8092'])
+@pytest.mark.parametrize('value',['https://kappikatte.example.com','host/path','bad host.in','-bad.example.in','example.in:8096'])
 def test_invalid_hostname_rejected(value,monkeypatch):
     monkeypatch.setenv('VR_PERMANENT_HOST',value)
     with pytest.raises(ValueError):fixed_https.hostname()
 
 
 def test_config_contains_only_named_host_and_catch_all():
-    result=fixed_https.config_text(TUNNEL,Path('C:/Users/Dell User/.cloudflared')/(TUNNEL+'.json'),'kappikatte.example.com',8092)
-    assert 'service: http://127.0.0.1:8092' in result
+    result=fixed_https.config_text(TUNNEL,Path('C:/Users/Dell User/.cloudflared')/(TUNNEL+'.json'),'kappikatte.example.com',8096)
+    assert 'service: http://127.0.0.1:8096' in result
     assert result.count('hostname:')==1 and 'http_status:404' in result
     assert json.dumps(str(Path('C:/Users/Dell User/.cloudflared')/(TUNNEL+'.json'))) in result
-    with pytest.raises(ValueError):fixed_https.config_text('invalid-id','file','kappikatte.example.com',8092)
+    with pytest.raises(ValueError):fixed_https.config_text('invalid-id','file','kappikatte.example.com',8096)
 
 
 def test_only_dedicated_tunnel_selected(monkeypatch):
@@ -64,7 +64,7 @@ def prepare_configuration(monkeypatch,tmp_path):
     monkeypatch.setattr(fixed_https,'find_cloudflared',lambda:'cloudflared')
     monkeypatch.setattr(fixed_https,'list_tunnels',lambda exe:[{'id':TUNNEL}])
     monkeypatch.setenv('VR_PERMANENT_HOST','billing.kkdhabamdg.in')
-    monkeypatch.setenv('VR_PERMANENT_PORT','8092')
+    monkeypatch.setenv('VR_PERMANENT_PORT','8096')
     (tmp_path/'.env').write_text('VR_SERVER=DELL\\SQL\nVR_PERMANENT_HOST=billing.kkdhabamdg.in\n')
     path=fixed_https.config_path();path.parent.mkdir(parents=True);path.write_text('previous configuration')
     return certdir,path
@@ -101,7 +101,7 @@ def test_failed_reauthorization_restores_old_certificate(monkeypatch,tmp_path):
 def test_existing_tunnel_mode_runs_only_app_with_correct_https_origin(monkeypatch):
     monkeypatch.setattr('sys.argv',['fixed_https','--app-only','--hostname','kappikatte.example.com'])
     monkeypatch.setenv('VR_PERMANENT_HOST','billing.kkdhabamdg.in')
-    monkeypatch.setenv('VR_PERMANENT_PORT','8092')
+    monkeypatch.setenv('VR_PERMANENT_PORT','8096')
     run=Mock(return_value=Mock(returncode=0))
     monkeypatch.setattr(fixed_https.subprocess,'run',run)
     monkeypatch.setattr(fixed_https,'find_cloudflared',Mock(side_effect=AssertionError('Must not start another tunnel')))
@@ -110,4 +110,4 @@ def test_existing_tunnel_mode_runs_only_app_with_correct_https_origin(monkeypatc
     args=run.call_args
     assert args.kwargs['env']['VR_PUBLIC_ORIGIN']=='https://kappikatte.example.com'
     assert args.kwargs['env']['VR_COOKIE_SECURE']=='yes'
-    assert args.args[0][-4:]==['--host','127.0.0.1','--port','8092']
+    assert args.args[0][-4:]==['--host','127.0.0.1','--port','8096']

@@ -23,7 +23,7 @@ if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" app.py --setup-accounts
 if errorlevel 1 goto failed
 echo.
-echo Setup complete. Run START-VR-KAPPI-KATTE.bat, then open http://localhost:8092
+echo Setup complete. Run START-VR-KAPPI-KATTE.bat, then open http://localhost:8096
 echo Sign in as vr_admin and configure Monthly plan before taking new orders.
 pause
 exit /b 0

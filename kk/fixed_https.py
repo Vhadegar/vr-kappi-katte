@@ -32,7 +32,7 @@ def hostname():
 
 
 def port_number():
-    port=int(os.getenv('VR_PERMANENT_PORT','8092'))
+    port=int(os.getenv('VR_PERMANENT_PORT','8096'))
     if not 1024<=port<=65535:
         raise ValueError('Choose VR_PERMANENT_PORT between 1024 and 65535.')
     return port
