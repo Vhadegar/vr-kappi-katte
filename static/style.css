@@ -55,3 +55,10 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
  #printArea .receipt-items .receipt-amount{text-align:right;white-space:nowrap;padding-left:2px}
  #printArea .receipt-unit{display:block;font-size:9px;margin-top:2px}
 }
+
+.shop-logo{display:block;height:auto;object-fit:contain;border-radius:10px}
+.login-logo{width:200px;max-width:100%;margin:0 auto 24px}
+.logo{flex-direction:column;align-items:flex-start;gap:12px}
+.counter-logo{width:155px;max-width:100%}
+@media(max-width:800px){.logo{flex-direction:row;align-items:center}.counter-logo{width:88px}}
+@media print{#printArea .receipt-logo{display:block;width:38mm;max-width:100%;height:auto;margin:0 auto 6px;filter:grayscale(1)}#printArea .receipt-logo[hidden]{display:none}}

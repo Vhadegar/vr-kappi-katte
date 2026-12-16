@@ -115,7 +115,7 @@ def offline_page():
 
 @app.get('/icons/{name}')
 def app_icon(name: str):
-    if name not in {'icon-180.png','icon-192.png','icon-512.png'}:
+    if name not in {'icon-180.png','icon-192.png','icon-512.png','shop-logo.png'}:
         raise HTTPException(404,'Icon not found.')
     return FileResponse(ROOT / 'static' / 'icons' / name, media_type='image/png')
 

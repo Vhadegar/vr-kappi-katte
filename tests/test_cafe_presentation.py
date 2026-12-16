@@ -19,3 +19,11 @@ def test_cafe_navigation_and_unicode():
 def test_reject_non_vegetarian_menu_import(category):
     with pytest.raises(ValueError, match='Veg or Beverages'):
         validate_row(dict(name='Test', category=category, price='20'))
+
+
+def test_shop_logo_is_served_and_used_on_login_and_counter():
+    client = TestClient(app)
+    response = client.get('/icons/shop-logo.png')
+    assert response.status_code == 200
+    assert response.content.startswith(bytes.fromhex('89504e470d0a1a0a'))
+    assert client.get('/').text.count('src="/icons/shop-logo.png"') == 2
