@@ -81,7 +81,7 @@ def update_customer(c,user,oid,p):
     return order(c,oid,user)
 
 
-def finalize_or_pay(c,user,oid,p,full=False):
+def finalize_or_pay(c,user,oid,p,full=False,verified_online=False):
     payload={**p,'order_id':oid,'operation':'full_payment' if full else 'receivable'}
     if not begin_request(c,user,payload):return order(c,oid,user)
     o=order(c,oid,user)
@@ -90,7 +90,7 @@ def finalize_or_pay(c,user,oid,p,full=False):
     day=date.fromisoformat(p['received_on']) if p.get('received_on') else today(c)
     if day<date.fromisoformat(o['opened_on']) or day>today(c):
         raise ValueError('Payment date must be between the order date and today.')
-    if day!=today(c) and user['RoleCode'] not in {'OWNER','ADMIN'}:
+    if day!=today(c) and user['RoleCode'] not in {'OWNER','ADMIN'} and not verified_online:
         raise HTTPException(403,'Only the owner or administrator can record a past payment date.')
     paid=amount(Decimal(o['due'])/100) if full else amount(p.get('amount',0))
     if cents(paid)>o['due']:raise ValueError('Payment exceeds the remaining bill balance.')
@@ -116,7 +116,7 @@ def finalize_or_pay(c,user,oid,p,full=False):
         bid=one(c,'SELECT BillId FROM dbo.Bills WHERE RestaurantId=? AND OrderId=?',user['RestaurantId'],oid)['BillId']
     if paid>0 or (full and o['total']==0):
         method=str(p.get('payment','')).upper()
-        if method not in {'CASH','UPI','CARD'}:raise ValueError('Select Cash, UPI or Card.')
+        if method not in ({'CASH','UPI','CARD','ONLINE'} if verified_online else {'CASH','UPI','CARD'}):raise ValueError('Select Cash, UPI or Card.')
         reference=str(p.get('reference','') or '').strip()
         if len(reference)>120:raise ValueError('Payment reference is too long.')
         c.execute('''INSERT dbo.Payments(BillId,Method,Amount,Reference,RequestId,ReceivedOn,RecordedBy)

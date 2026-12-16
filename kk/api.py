@@ -20,10 +20,12 @@ async def request_security(request: Request, call_next):
     if request.method not in {'GET', 'HEAD', 'OPTIONS'}:
         origin = request.headers.get('origin')
         allowed = os.getenv('VR_PUBLIC_ORIGIN', '').rstrip('/') or str(request.base_url).rstrip('/')
-        if request.headers.get('x-kk-pos') != '1' or (origin and origin.rstrip('/') != allowed):
+        webhook=request.url.path=='/api/customer/payments/webhook'
+        header='x-kaapi-customer' if request.url.path.startswith('/api/customer/') else 'x-kk-pos'
+        if not webhook and (request.headers.get(header) != '1' or (origin and origin.rstrip('/') != allowed)):
             return JSONResponse({'error': 'Invalid request origin.'}, status_code=403)
         try:
-            limit=menu_import.MAX_BYTES if request.url.path=='/api/menu-import/preview' else (512*1024 if request.url.path=='/api/menu-import/commit' else 65536)
+            limit=menu_import.MAX_BYTES if request.url.path=='/api/menu-import/preview' else (512*1024 if request.url.path=='/api/menu-import/commit' else (262144 if webhook else 65536))
             if int(request.headers.get('content-length', '0')) > limit:
                 return JSONResponse({'error': 'Request too large.'}, status_code=413)
         except ValueError:
@@ -342,3 +344,7 @@ def order_coupon(oid: int, payload: dict, user: User):
     with connect() as c:
         bill = loyalty.apply_coupon(c, user, oid, payload)
         return {'bill': bill, 'state': service.state(c, user)}
+
+
+from kk.customer_api import router as customer_router
+app.include_router(customer_router)

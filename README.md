@@ -10,6 +10,7 @@ Independent cafe edition built from the local KK Dhaba application. Python/FastA
 - Sales and collection reports, CSV exports, expenses, cash flow, purchases, stock and recipes.
 - Staff, owner and administrator permissions, password protection and audit records.
 - Installable browser interface, responsive mobile counter and 48/58/72 mm receipt layouts.
+- Receipt QR, customer mobile OTP login, private rewards lookup and Razorpay pickup ordering (provider accounts/configuration required).
 
 ## Install on the Dell
 
@@ -100,3 +101,7 @@ Visible order numbers advance only when a bill is finalised (paid, or explicitly
 Open-order numbers are provisional. If several orders are open, their draft numbers follow the current open-order list. Final numbers are assigned in finalisation order under the existing cafe transaction lock. Draft numbers can change when another draft is cancelled or finalised first; finalized numbers do not change. Collecting the balance of a pending bill does not take another number. Bill/invoice numbers remain their existing separate sequence.
 
 Update with the cafe app/task stopped, back up the database, pull main, and run SETUP-DELL.bat (or run outputs/sql/17_Successful_Order_Numbers.sql in SSMS as the schema administrator). Restart the app/task and refresh the browser. Script 17 gives existing paid/pending orders consecutive successful numbers and preserves bills, customer details, coupons, menu, stock and accounts. It is repeatable and preserves already assigned successful numbers. No identity reseeding or transaction deletion is performed.
+
+## Customer QR, mobile OTP and pickup payments
+
+See [CUSTOMER-PORTAL-SETUP.md](CUSTOMER-PORTAL-SETUP.md) for the additive database migration, MSG91/Razorpay setup, isolated test installation, webhook and activation steps. The customer URL is https://kaapikatte.vrenterprisesmdg.in/customer. OTP and ordering stay disabled until explicitly configured. Coupon redemption remains at the cafe counter; the portal shows earned coupons and current offers.

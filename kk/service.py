@@ -64,7 +64,8 @@ def order(c, oid, user):
     methods={r['method'] for r in receipts}
     from kk.loyalty import coupon_view, bill_rewards
     earned,coupons=bill_rewards(c,user['RestaurantId'],oid)
-    return dict(order_number=o['DisplayNumber'],loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
+    from kk.customer_auth import portal_url
+    return dict(portal_url=portal_url(),order_number=o['DisplayNumber'],loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
         note=o['CancellationReason'] or o['Note'] or '',revision=bytes(o['Version']).hex(),lines=lines,
         customer_id=o['CustomerId'],customer_name=o['CustomerName'],customer_phone=o['CustomerPhone'],customer_note=o['CustomerNote'],
         opened_on=o['OpenedOn'].isoformat(),age_days=o['AgeDays'],due_on=o['DueOn'].isoformat() if o['DueOn'] else None,

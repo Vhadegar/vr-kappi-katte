@@ -42,7 +42,7 @@ function renderCashflow() {
   const b=cashBook;if(!b)return;
   $('#content').innerHTML=`${dateToolbar('Cash flow')}<div class="stats finance-stats">
     ${moneyStat('Cash collected',b.collected.CASH||0)}${moneyStat('UPI collected',b.collected.UPI||0)}${moneyStat('Cash in hand · expected',b.cash_in_hand,true)}
-    ${moneyStat('Card collected',b.collected.CARD||0)}${moneyStat('Cash expenses paid',b.spent.CASH||0)}${moneyStat('Pending table bills · live',b.pending_total)}
+    ${moneyStat('Card collected',b.collected.CARD||0)}${moneyStat('Online gateway receipts',b.collected.ONLINE||0)}${moneyStat('Cash expenses paid',b.spent.CASH||0)}${moneyStat('Pending table bills · live',b.pending_total)}
   </div><p class="note">Cash in hand is calculated from recorded entries; it is not a physical cash count. Enter the cash you had at the START of the selected day. ${b.counted_today?'An opening count is recorded for this day.':b.opening_source?'Opening cash carries forward from the count on '+esc(b.opening_source)+'.':'No opening cash count has been recorded; the calculation starts at zero.'}</p>
   <div class="finance-columns"><div class="box"><h2>Cash reconciliation</h2><div class="totals">
     <p><span>Opening cash</span><strong>${rs(b.opening_cash)}</strong></p>

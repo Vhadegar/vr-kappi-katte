@@ -29,3 +29,6 @@ outputs/*.jpg
 work/
 .pytest_cache/
 .coverage
+
+# Local isolated dependency checks
+.testdeps/

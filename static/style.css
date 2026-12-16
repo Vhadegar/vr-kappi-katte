@@ -69,3 +69,5 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
 .loyalty-dialog{width:620px;max-width:94vw}.loyalty-dialog form{margin:20px 0}.loyalty-dialog .offer-card{margin:12px 0}
 .loyalty-dialog progress{width:100%;accent-color:var(--green)}.reward-label{font-size:11px;color:var(--green);margin:8px 0}
 #offerForm fieldset{border:1px solid var(--line);border-radius:8px}#offerForm [hidden]{display:none}
+
+@media print{#printArea .receipt-portal{text-align:center;break-inside:avoid;margin-top:12px}#printArea .receipt-qr{display:block;width:30mm;height:30mm;max-width:100%;margin:0 auto}#printArea .receipt-qr[hidden]{display:none}#printArea .receipt-portal p{font-size:9px}}
