@@ -308,3 +308,37 @@ async def menu_import_preview(request: Request,user: User,mode: str='add'):
 @app.post('/api/menu-import/commit')
 def menu_import_commit(payload: dict,user: User):
     with connect() as c:return menu_import.commit(c,user,payload)
+
+
+@app.get('/loyalty.js')
+def loyalty_script():
+    return FileResponse(ROOT / 'static' / 'loyalty.js', media_type='text/javascript')
+
+
+@app.get('/api/offers')
+def offers(user: User):
+    from kk import loyalty
+    with connect() as c:
+        return loyalty.offer_list(c, user)
+
+
+@app.post('/api/offers')
+def save_offer(payload: dict, user: User):
+    from kk import loyalty
+    with connect() as c:
+        return loyalty.save_offer(c, user, payload)
+
+
+@app.get('/api/loyalty')
+def loyalty_customer(user: User, phone: str=''):
+    from kk import loyalty
+    with connect() as c:
+        return loyalty.customer_book(c, user, phone)
+
+
+@app.post('/api/orders/{oid}/coupon')
+def order_coupon(oid: int, payload: dict, user: User):
+    from kk import loyalty
+    with connect() as c:
+        bill = loyalty.apply_coupon(c, user, oid, payload)
+        return {'bill': bill, 'state': service.state(c, user)}

@@ -51,14 +51,16 @@ def order(c, oid, user):
         FROM dbo.Orders o LEFT JOIN dbo.DiningTables t ON t.TableId=o.TableId
         LEFT JOIN dbo.Bills b ON b.OrderId=o.OrderId WHERE o.OrderId=? AND o.RestaurantId=?""",oid,user['RestaurantId'])
     if not o:raise ValueError('Order not found.')
-    lines=[dict(id=i['OrderItemId'],name=i['ItemName'],unit=i['Unit'],category=LABELS[i['CategoryCode']],price=cents(i['UnitPrice']),tax=str(i['TaxRate']),qty=i['Quantity'],sent=i['SentQuantity']) for i in rows(c,'SELECT * FROM dbo.OrderItems WHERE OrderId=? ORDER BY OrderItemId',oid)]
+    lines=[dict(id=i['OrderItemId'],name=i['ItemName'],unit=i['Unit'],category=LABELS[i['CategoryCode']],reward_coupon_id=i['RewardCouponId'],price=cents(i['UnitPrice']),tax=str(i['TaxRate']),qty=i['Quantity'],sent=i['SentQuantity']) for i in rows(c,'SELECT * FROM dbo.OrderItems WHERE OrderId=? ORDER BY OrderItemId',oid)]
     receipts=[dict(id=r['PaymentId'],amount=cents(r['Amount']),method=r['Method'],received_on=r['ReceivedOn'].isoformat(),recorded_at=iso(r['PaidAt']),reference=r['Reference']) for r in rows(c,'SELECT * FROM dbo.Payments WHERE BillId=? ORDER BY PaymentId',o['BillId'])] if o['BillId'] else []
     total=one(c,'SELECT * FROM dbo.vOrderTotals WHERE OrderId=?',oid)
     frozen=o['BillId'] is not None
     grand=cents(o['FinalTotal'] if frozen else total['GrandTotal']+o['PackingCharge'])
     paid=sum(r['amount'] for r in receipts)
     methods={r['method'] for r in receipts}
-    return dict(order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
+    from kk.loyalty import coupon_view, bill_rewards
+    earned,coupons=bill_rewards(c,user['RestaurantId'],oid)
+    return dict(loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
         note=o['CancellationReason'] or o['Note'] or '',revision=bytes(o['Version']).hex(),lines=lines,
         customer_id=o['CustomerId'],customer_name=o['CustomerName'],customer_phone=o['CustomerPhone'],customer_note=o['CustomerNote'],
         opened_on=o['OpenedOn'].isoformat(),age_days=o['AgeDays'],due_on=o['DueOn'].isoformat() if o['DueOn'] else None,
@@ -179,7 +181,7 @@ def mutate(c, user, p):
         if not m or m['CategoryCode'] not in CATEGORIES.values():
             raise ValueError('Item is unavailable. This cafe serves vegetarian items and beverages only.')
         line = one(c, '''SELECT OrderItemId,Quantity FROM dbo.OrderItems WHERE OrderId=? AND MenuItemId=?
-            AND UnitPrice=? AND TaxRate=? AND ItemName=? AND CategoryCode=? AND Unit=?''', oid, m['MenuItemId'], m['Price'], m['TaxRate'], m['Name'], m['CategoryCode'], m['Unit'])
+            AND RewardCouponId IS NULL AND UnitPrice=? AND TaxRate=? AND ItemName=? AND CategoryCode=? AND Unit=?''', oid, m['MenuItemId'], m['Price'], m['TaxRate'], m['Name'], m['CategoryCode'], m['Unit'])
         if line:
             if line['Quantity'] >= 999:
                 raise ValueError('Maximum quantity is 999.')
@@ -189,6 +191,8 @@ def mutate(c, user, p):
                 VALUES(?,?,?,?,?,?,?,?,1)''', rid, oid, m['MenuItemId'], m['Name'], m['CategoryCode'], m['Unit'], m['Price'], m['TaxRate'])
     elif action == 'qty':
         line = one(c, 'SELECT * FROM dbo.OrderItems WHERE OrderItemId=? AND OrderId=?', int(p['line']), oid)
+        if line and line['RewardCouponId'] is not None:
+            raise ValueError('Use Remove coupon to change a free reward item.')
         qty = int(p['qty'])
         if not line or not 0 <= qty <= 999:
             raise ValueError('Invalid quantity.')
@@ -204,6 +208,9 @@ def mutate(c, user, p):
         if not parcel:raise ValueError('Packing charges are for parcel orders only.')
         c.execute('UPDATE dbo.Orders SET PackingCharge=? WHERE OrderId=?',amount(p['packing_charge']),oid)
     elif action == 'details':
+        from kk.loyalty import coupon_view
+        if coupon_view(c,rid,oid):
+            raise ValueError('Remove the coupon before applying a manual discount.')
         discount = amount(p.get('discount', 0))
         if cents(discount) > o['subtotal']:
             raise ValueError('Discount exceeds subtotal.')
@@ -225,12 +232,17 @@ def mutate(c, user, p):
         reason = str(p.get('reason', '')).strip()
         if not reason:
             raise ValueError('A cancellation reason is required.')
+        from kk.loyalty import release_coupon
+        release_coupon(c,user,oid,cancelling=True)
         c.execute("UPDATE dbo.Orders SET Status='CANCELLED',CancellationReason=?,ClosedBy=?,ClosedAt=SYSUTCDATETIME() WHERE OrderId=?", reason[:500], user['UserId'], oid)
     elif action == 'move':
         dest = one(c, 'SELECT TableId FROM dbo.DiningTables WHERE RestaurantId=? AND TableNumber=? AND IsActive=1', rid, int(p['destination']))
         if not dest or one(c, "SELECT OrderId FROM dbo.Orders WHERE RestaurantId=? AND TableId=? AND Status='OPEN'", rid, dest['TableId']):
             raise ValueError('Choose a free table.')
         c.execute('UPDATE dbo.Orders SET TableId=? WHERE OrderId=?', dest['TableId'], oid)
+    if action != 'cancel':
+        from kk.loyalty import refresh_reserved
+        refresh_reserved(c,user,oid)
     total = one(c, 'SELECT Subtotal,Discount FROM dbo.vOrderTotals WHERE OrderId=?', oid)
     if total['Discount'] > total['Subtotal']:
         raise ValueError('Reduce the discount before removing items.')

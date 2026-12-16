@@ -55,3 +55,39 @@ SQL integration tests require an explicitly configured VR_Kappi_Katte_Test_* dat
 Table navigation and table-count settings are removed on desktop and mobile. Existing historical records remain in the database. No SQL migration is required. Pull main in the Git checkout, restart the cafe app and refresh the browser.
 
 The shop name is Kaapi Katte (ಕಾಫಿ ಕಟ್ಟೆ). Menu creation and Excel imports accept only Veg and Beverages. Existing non-vegetarian/alcohol menu records are excluded from the counter; historical bill lines remain readable. Technical database and account names are retained for existing installations.
+
+## Offers, loyalty stamps and coupons
+
+Owners/admins use **Offers & loyalty → Create an offer**. Staff can look up customer rewards and redeem them, but cannot create or pause an offer.
+
+- **Buy items → earn a coupon**: select exactly which menu items count (Filter Coffee, Instant Coffee, or any selected set), the target (for example 10 paid items), start/end dates, and coupon validity in days. Select a reward of one free menu item, a fixed rupee discount or a percentage discount. Minimum item subtotal is optional.
+- **Festival offer**: choose a unique code, dates and the same reward types. Each saved customer can redeem that festival code once. A different festival needs a different code. Festival codes are not automatically applied to bills.
+- Save customer name and mobile number using **Customer details** before settlement. India numbers entered as `+91 98765 43210` and `9876543210` use the same mobile identity. Existing duplicate customer records with these variants need an owner's review; the app does not silently merge customers.
+- Only fully paid bills earn stamps, with positive-price qualifying item quantities. Free reward items, zero-price items and fully discounted item subtotals never earn stamps. Partial/pending bills earn only when fully collected, if the offer is enabled and within its dates at collection time. The order must have been opened after the offer was created. No old bills are retrospectively credited. Dates use India time on the SQL server; backdating a receipt does not backdate the loyalty offer window.
+- Targets repeat: 23 paid items on a buy-10 programme earn two single-use coupons with three stamps towards the next coupon. Multiple enabled programmes can each award stamps if their selected items overlap.
+- An earned coupon snapshots its original terms and expires on its saved expiry date, even if its programme is later paused or ends. Terms cannot be edited; pause the old programme and create a new one for different items, targets or rewards. New programmes start with zero stamps. Unfinished progress stays in the old programme and is not transferred.
+- **Loyalty / coupons** on an open order shows progress, available coupons and festival codes. Apply one coupon per bill. A free-item coupon adds one separate zero-price item, which still participates in kitchen and stock handling. Fixed/percentage coupons apply to item subtotal, excluding packing; existing item-tax calculations apply. Percentage discounts recalculate when quantities change. Manual discounts cannot be stacked with coupons.
+- Coupons are reserved immediately on the open order. They cannot be used at another counter while reserved. **Remove coupon** releases the reservation; the owner can also cancel the order. A kitchen-sent free item cannot be removed individually. An expired coupon or unmet minimum spend blocks finalisation until removed or the order is cancelled.
+- Finalising a bill consumes its coupon, including when the bill is moved to pending. Subsequent payment receipts do not consume it again. Pausing a festival prevents new applications; an already reserved festival coupon is honoured until its expiry. Coupons are tied to the saved customer; remove a reservation before changing the customer. Mobile numbers with loyalty history cannot be reassigned through bill editing.
+- Receipts show the applied coupon, free reward lines, stamps earned and new coupon codes. The customer lookup shows stamp history and coupon expiry, reservation and redemption status. There are no automated WhatsApp/SMS messages or payment-gateway integrations.
+
+### Dell upgrade for offers
+
+Back up `VR_Kappi_Katte` in SSMS first. Stop the cafe app (Ctrl+C), or stop its automatic task:
+
+```powershell
+Stop-ScheduledTask -TaskName "VR Kappi Katte Billing"
+cd D:\VRKappiKatteGit
+git pull --ff-only origin main
+.\SETUP-DELL.bat
+```
+
+The stop command is only needed if the task is installed. Setup runs the additive `outputs/sql/15_Offers_Loyalty.sql` migration and preserves menu, prices, bills, passwords and plan settings. Run setup using a Windows/SQL account allowed to update the schema. Existing starter passwords are preserved. Alternatively, the SQL administrator can run script 15 directly in SSMS.
+
+For a separate least-privilege runtime account, the administrator must also run script 16 after replacing `RuntimeUser` with the actual existing database user. Do not use another shop's database or a guessed Windows account name.
+
+Then restart the scheduled task with `Start-ScheduledTask -TaskName "VR Kappi Katte Billing"`, or run `START-VR-KAPPI-KATTE.bat` manually. Use one method at a time. Refresh the browser with Ctrl+F5. Start with no enabled offers; the owner explicitly creates each scheme.
+
+Before live use, verify on an isolated test database: pay for 10 qualifying items with a mobile number, look up the new coupon, redeem it on the next order and confirm it cannot be used again. Check a partial payment, cancellation, expiry and festival discount too. This release's SQL integration tests require `VR_RUN_SQL_TESTS=1` with a reachable SQL Server; they use uniquely named disposable `VR_Kappi_Katte_Test_*` databases and never the live cafe database.
+
+The earlier sample-order reset SQL predates loyalty. Do not reuse it after enabling offers: earnings and coupons now reference orders. Use a separately reviewed reset if test loyalty data needs clearing.

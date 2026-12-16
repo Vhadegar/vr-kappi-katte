@@ -23,7 +23,8 @@ def save_customer(c,user,oid,p,required=False):
     if not existing:raise ValueError('Order not found.')
     name=str(p.get('customer_name',existing['CustomerName']) or '').strip()
     raw=str(p.get('customer_phone',existing['CustomerPhone']) or '').strip()
-    phone=re.sub(r'[\s()+.\-]','',raw)
+    from kk.loyalty import phone_number
+    phone=phone_number(raw)
     note=str(p.get('customer_note',existing['CustomerNote']) or '').strip()
     if len(name)>120 or len(note)>500 or (phone and (not phone.isascii() or not phone.isdigit() or not 7<=len(phone)<=15)):
         raise ValueError('Check customer name, notes and phone number (7–15 digits).')
@@ -38,13 +39,17 @@ def save_customer(c,user,oid,p,required=False):
     if p.get('customer_id'):
         selected=one(c,'SELECT * FROM dbo.Customers WHERE CustomerId=? AND RestaurantId=?',int(p['customer_id']),user['RestaurantId'])
         if not selected:raise ValueError('Customer not found.')
-    by_phone=one(c,'SELECT * FROM dbo.Customers WHERE RestaurantId=? AND Phone=?',user['RestaurantId'],phone) if phone else None
+    matches=rows(c,'SELECT * FROM dbo.Customers WHERE RestaurantId=? AND (Phone=? OR Phone=?)',user['RestaurantId'],phone,('91'+phone if len(phone)==10 else phone)) if phone else []
+    if len(matches)>1:raise ValueError('Duplicate saved mobile numbers found. Ask the owner to resolve the customer records.')
+    by_phone=matches[0] if matches else None
     if selected and by_phone and selected['CustomerId']!=by_phone['CustomerId']:
         raise ValueError('This phone belongs to another saved customer. Select that customer.')
     customer=selected or by_phone
     if not customer and existing['CustomerId'] and name==existing['CustomerName'] and phone==existing['CustomerPhone']:
         customer=one(c,'SELECT * FROM dbo.Customers WHERE RestaurantId=? AND CustomerId=?',user['RestaurantId'],existing['CustomerId'])
     if customer:
+        if phone_number(customer['Phone']) != phone and (one(c,'SELECT TOP(1) CouponId FROM dbo.LoyaltyCoupons WHERE CustomerId=?',customer['CustomerId']) or one(c,'SELECT TOP(1) OrderId FROM dbo.LoyaltyEarnings WHERE CustomerId=?',customer['CustomerId'])):
+            raise ValueError('This customer has loyalty history. Use their saved mobile number or create a separate customer.')
         cid=customer['CustomerId']
         c.execute('UPDATE dbo.Customers SET Name=?,Phone=?,Note=?,UpdatedAt=SYSUTCDATETIME() WHERE CustomerId=?',name,phone,note,cid)
     else:
@@ -65,6 +70,13 @@ def update_customer(c,user,oid,p):
     if o['status'] not in {'open','pending'}:raise ValueError('Customer details can be changed on open or pending bills only.')
     if p.get('revision')!=o['revision']:raise HTTPException(409,'Order changed. Refresh and try again.')
     save_customer(c,user,oid,p,required=o['status']=='pending')
+    from kk.loyalty import refresh_reserved, coupon_view
+    refresh_reserved(c,user,oid)
+    coupon=coupon_view(c,user['RestaurantId'],oid)
+    if coupon:
+        saved=one(c,'SELECT CustomerId FROM dbo.Orders WHERE OrderId=?',oid)
+        linked=one(c,'SELECT CustomerId FROM dbo.LoyaltyCoupons WHERE CouponId=?',coupon['id'])
+        if saved['CustomerId']!=linked['CustomerId']:raise ValueError('A coupon bill cannot be assigned to a different customer.')
     audit(c,user,'CUSTOMER_DETAILS','ORDER',oid)
     return order(c,oid,user)
 
@@ -86,7 +98,14 @@ def finalize_or_pay(c,user,oid,p,full=False):
     save_customer(c,user,oid,p,required=is_pending)
     due_on=date.fromisoformat(p['due_on']) if p.get('due_on') else (date.fromisoformat(o['due_on']) if o['due_on'] else today(c))
     if due_on<date.fromisoformat(o['opened_on']):raise ValueError('Due date cannot be before the order date.')
+    from kk.loyalty import refresh_reserved, coupon_view, earn_paid_order
+    coupon=coupon_view(c,user['RestaurantId'],oid)
+    if coupon:
+        saved=one(c,'SELECT CustomerId FROM dbo.Orders WHERE OrderId=?',oid)
+        linked=one(c,'SELECT CustomerId FROM dbo.LoyaltyCoupons WHERE CouponId=?',coupon['id'])
+        if saved['CustomerId']!=linked['CustomerId']:raise ValueError('A coupon bill cannot be assigned to a different customer.')
     if o['status']=='open':
+        refresh_reserved(c,user,oid,finalize=True)
         if not o['lines']:raise ValueError('Cannot finalise an empty order.')
         consume_order(c,user,oid)
         bill=one(c,'''INSERT dbo.Bills(RestaurantId,OrderId,Subtotal,Discount,TaxTotal,GrandTotal,IssuedBy,PackingCharge)
@@ -105,5 +124,6 @@ def finalize_or_pay(c,user,oid,p,full=False):
     status='PENDING' if is_pending else 'PAID'
     c.execute('''UPDATE dbo.Orders SET Status=?,ClosedBy=?,ClosedAt=SYSUTCDATETIME(),DueOn=?,
         PendingAt=CASE WHEN ?='PENDING' AND PendingAt IS NULL THEN SYSUTCDATETIME() ELSE PendingAt END WHERE OrderId=?''',status,user['UserId'],due_on,status,oid)
+    if status=='PAID':earn_paid_order(c,user,oid)
     audit(c,user,'PENDING_BILL' if is_pending else 'PAID_BILL','ORDER',oid,{'received':paid,'method':p.get('payment'),'received_on':day,'remaining':o['due']-cents(paid),'table_released':True})
     return order(c,oid,user)

@@ -62,3 +62,10 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
 .counter-logo{width:155px;max-width:100%}
 @media(max-width:800px){.logo{flex-direction:row;align-items:center}.counter-logo{width:88px}}
 @media print{#printArea .receipt-logo{display:block;width:38mm;max-width:100%;height:auto;margin:0 auto 6px;filter:grayscale(1)}#printArea .receipt-logo[hidden]{display:none}}
+
+.offer-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:24px}
+.offer-card{border:1px solid var(--line);padding:16px;border-radius:10px;overflow-wrap:anywhere;background:#fff}
+.offer-card h3{margin-bottom:10px}.offer-card p{margin:8px 0}.offer-items{max-height:240px;overflow:auto}
+.loyalty-dialog{width:620px;max-width:94vw}.loyalty-dialog form{margin:20px 0}.loyalty-dialog .offer-card{margin:12px 0}
+.loyalty-dialog progress{width:100%;accent-color:var(--green)}.reward-label{font-size:11px;color:var(--green);margin:8px 0}
+#offerForm fieldset{border:1px solid var(--line);border-radius:8px}#offerForm [hidden]{display:none}
