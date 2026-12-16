@@ -40,7 +40,7 @@ Remote HTTPS is NOT configured. kappikatte.example.com is a placeholder. Arrange
 
 ## Git and backups
 
-Source is kept in a new local Git repository. No GitHub remote has been selected or pushed. Commit source and deployment scripts; .env, runtime data, secrets and SQL backups are excluded by .gitignore. Git is not a sales-data backup.
+Source repository: https://github.com/Vhadegar/vr-kappi-katte (main branch). Clone on the Dell with `git clone https://github.com/Vhadegar/vr-kappi-katte.git D:\VRKappiKatte`. Commit source and deployment scripts; .env, runtime data, secrets and SQL backups are excluded by .gitignore. Git is not a sales-data backup.
 
 Back up VR_Kappi_Katte separately using SQL Server backup jobs or outputs/sql/05_Backup_Template.sql. Review and set the server backup location. Keep a second copy off the Dell and verify restore procedures.
 
