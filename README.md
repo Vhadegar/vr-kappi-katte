@@ -5,7 +5,7 @@ Independent cafe edition built from the local KK Dhaba application. Python/FastA
 ## Features
 
 - Add/edit menu items, serving units, prices, tax rates and availability; Excel menu import with preview.
-- Dine-in tables and independent takeaway/parcel orders, packing charges, kitchen tickets and printable bills.
+- Takeaway-only counter with independent orders, packing charges, kitchen tickets and printable bills.
 - Cash, UPI and card receipt recording; partial payments, pending balances and customer details.
 - Sales and collection reports, CSV exports, expenses, cash flow, purchases, stock and recipes.
 - Staff, owner and administrator permissions, password protection and audit records.
@@ -21,7 +21,7 @@ Use a NEW folder such as D:\VRKappiKatte. Do not copy the KK Dhaba .env, data di
 4. Run START-VR-KAPPI-KATTE.bat, then open http://localhost:8096.
 5. Sign in as vr_admin and configure initial access under Monthly plan. The inherited subscription feature requires explicit access dates before new items can be ordered. No paid renewal is invented.
 6. Sign in as vr_owner. Use Menu manager to add items or edit the sample menu. Sample prices are illustrative; items start disabled, with zero tax. Confirm and enable the actual menu.
-7. Set table count and printer width under Counter settings. Use Parcel orders → New parcel order for takeaway.
+7. Set printer width under Counter settings. The app opens directly to Takeaway billing; select New order to begin.
 8. Test a kitchen ticket, takeaway bill, cash/UPI settlement and pending payment before live use.
 
 ## Bluetooth receipt printer
@@ -49,3 +49,7 @@ Back up VR_Kappi_Katte separately using SQL Server backup jobs or outputs/sql/05
 Run `python -m pytest -q` with requirements-dev.txt installed and `node --test tests/purchase-math.test.js tests/service-worker.test.js`.
 
 SQL integration tests require an explicitly configured VR_Kappi_Katte_Test_* database; they skip without it. Unit/API tests do not establish that the Dell database, printer or tunnel works. This checkout has not been deployed to the Dell. Payments are recorded after receipt; no payment gateway is integrated. The inherited receipt format is not a complete statutory GST invoice implementation.
+
+## Takeaway counter update
+
+Table navigation and table-count settings are removed on desktop and mobile. Existing historical records remain in the database. No SQL migration is required. Pull main in the Git checkout, restart the cafe app and refresh the browser.

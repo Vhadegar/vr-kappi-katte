@@ -37,3 +37,5 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
 :root{--bg:#faf6ef;--ink:#30241f;--line:#e8dfd2;--muted:#887a70}.primary:hover{background:#422d24}nav .active{background:#f2e8da}.logo{font-size:18px}
 
 @media print{#printArea{width:var(--receipt-width,48mm);max-width:100%;font-size:10px}#printArea h1{font-size:17px;overflow-wrap:anywhere}#printArea h2{font-size:14px}#printArea table{font-size:10px;table-layout:fixed}#printArea td:first-child,#printArea th:first-child{width:50%;overflow-wrap:anywhere}#printArea td,#printArea th{padding:5px 1px}#printArea p{overflow-wrap:anywhere}@page{margin:2mm}}
+
+@media(max-width:800px){#mobileNav{grid-template-columns:repeat(3,1fr)}}

@@ -8,7 +8,7 @@ function renderMobile(){
  if(!mobileScreen.matches){document.body.classList.remove('mobile-order-open');document.querySelector('#mobileNav')?.remove();return}
  document.body.classList.toggle('mobile-order-open',mobileOrderOpen&&['tables','parcels'].includes(view));
  let nav=$('#mobileNav');if(!nav){nav=document.createElement('nav');nav.id='mobileNav';nav.setAttribute('aria-label','Mobile navigation');$('#app').append(nav)}
- nav.innerHTML=[['tables','▦','Tables'],['parcels','▤','Parcels'],['pending','₹','Pending'],['more','☰','More']].map(([key,icon,label])=>`<button data-mobile-view="${key}" class="${view===key?'active':''}"><span>${icon}</span>${label}</button>`).join('');
+ nav.innerHTML=[['parcels','▤','Takeaway'],['pending','₹','Pending'],['more','☰','More']].map(([key,icon,label])=>`<button data-mobile-view="${key}" class="${view===key?'active':''}"><span>${icon}</span>${label}</button>`).join('');
  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{mobileOrderOpen=false;if(b.dataset.mobileView==='more')mobileMore();else document.querySelector(`aside nav [data-view="${b.dataset.mobileView}"]`).click()});
  document.querySelectorAll('.mobile-order-toolbar,.mobile-add-items').forEach(e=>e.remove());
  const panel=$('#content .order-panel');
@@ -31,10 +31,10 @@ function mobileMore(){
  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());d.querySelector('[aria-label="Close menu"]').onclick=()=>d.close();d.querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{d.close();buttons[+b.dataset.more].click()});d.querySelector('#mobileSignOut').onclick=()=>{d.close();$('#logout').click()};
 }
 function mobileItemPicker(){
- if(view==='parcels'&&!current()){toast('Start a new parcel order first.');return}
+ if(view==='parcels'&&!current()){toast('Start a new takeaway order first.');return}
  if($('#mobileItemPicker'))return;
  const d=document.createElement('dialog');d.id='mobileItemPicker';d.className='mobile-sheet';
- d.innerHTML=`<div class="mobile-sheet-head"><div><small>BUILD YOUR ORDER</small><h2>Add items · ${view==='parcels'?'Parcel #'+current().id:'Table '+selected}</h2></div><button aria-label="Close item picker">×</button></div><input id="mobileMenuSearch" placeholder="Search dishes or drinks…" aria-label="Search items" value="${esc(mobileMenuQuery)}"><div class="tabs mobile-categories">${['All','Veg','Non-veg','Alcohol','Beverages'].map(c=>`<button data-mobile-cat="${c}" class="${mobileMenuCategory===c?'active':''}">${c}</button>`).join('')}</div><p id="mobilePickerNotice" class="form-error" role="alert" hidden></p><div id="mobileMenuResults"></div><footer class="mobile-picker-footer"><div id="mobileOrderSummary"></div><button class="primary" id="mobileDone">View order →</button></footer>`;
+ d.innerHTML=`<div class="mobile-sheet-head"><div><small>BUILD YOUR ORDER</small><h2>Add items · ${view==='parcels'?'Order #'+current().id:'Table '+selected}</h2></div><button aria-label="Close item picker">×</button></div><input id="mobileMenuSearch" placeholder="Search dishes or drinks…" aria-label="Search items" value="${esc(mobileMenuQuery)}"><div class="tabs mobile-categories">${['All','Veg','Non-veg','Alcohol','Beverages'].map(c=>`<button data-mobile-cat="${c}" class="${mobileMenuCategory===c?'active':''}">${c}</button>`).join('')}</div><p id="mobilePickerNotice" class="form-error" role="alert" hidden></p><div id="mobileMenuResults"></div><footer class="mobile-picker-footer"><div id="mobileOrderSummary"></div><button class="primary" id="mobileDone">View order →</button></footer>`;
  document.body.append(d);d.showModal();d.addEventListener('close',()=>d.remove());d.querySelector('[aria-label="Close item picker"]').onclick=()=>d.close();d.querySelector('#mobileDone').onclick=()=>d.close();d.querySelector('#mobileMenuSearch').oninput=e=>{mobileMenuQuery=e.target.value;mobilePickerResults()};
  d.querySelectorAll('[data-mobile-cat]').forEach(b=>b.onclick=()=>{mobileMenuCategory=b.dataset.mobileCat;d.querySelectorAll('[data-mobile-cat]').forEach(x=>x.classList.toggle('active',x===b));mobilePickerResults()});mobilePickerResults();
 }

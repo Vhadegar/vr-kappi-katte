@@ -12,16 +12,16 @@ function renderParcels(){
  if(!parcels.some(o=>o.id===selectedParcel))selectedParcel=parcels[0]?.id??null;
  renderTables();
  const o=current();
- $('#content .stats').innerHTML=`<div class="stat"><span>Open parcel orders</span><strong>${parcels.length}</strong></div><div class="stat"><span>Open parcel value</span><strong>${rs(parcels.reduce((sum,p)=>sum+p.total,0))}</strong></div><div class="stat"><span>Takeaway billing</span><button id="newParcel" class="primary">＋ New parcel order</button></div>`;
+ $('#content .stats').innerHTML=`<div class="stat"><span>Open takeaway orders</span><strong>${parcels.length}</strong></div><div class="stat"><span>Open order value</span><strong>${rs(parcels.reduce((sum,p)=>sum+p.total,0))}</strong></div><div class="stat"><span>Takeaway billing</span><button id="newParcel" class="primary">＋ New order</button></div>`;
  $('#newParcel').onclick=newParcel;
- $('#content .section-heading h2').textContent='Open parcels';
- $('#content .legend').textContent='Separate orders · No table required';
- $('#content .tables').innerHTML=parcels.map(p=>`<button class="table ${p.id===selectedParcel?'selected':''}" data-parcel="${p.id}"><span class="number">Parcel #${p.id}</span><small>${esc(p.customer_name||'Walk-in')} · ${esc(p.opened_on)}</small><span class="amount">${rs(p.total)}</span></button>`).join('')||'<p class="muted">Start a new parcel order to add items.</p>';
+ $('#content .section-heading h2').textContent='Open orders';
+ $('#content .legend').textContent='Takeaway counter';
+ $('#content .tables').innerHTML=parcels.map(p=>`<button class="table ${p.id===selectedParcel?'selected':''}" data-parcel="${p.id}"><span class="number">Order #${p.id}</span><small>${esc(p.customer_name||'Walk-in')} · ${esc(p.opened_on)}</small><span class="amount">${rs(p.total)}</span></button>`).join('')||'<p class="muted">Start a new order to add items.</p>';
  document.querySelectorAll('[data-parcel]').forEach(b=>b.onclick=()=>{selectedParcel=+b.dataset.parcel;render();mobileOpenOrder()});
- $('#content .catalog h2').textContent=o?'Add to Parcel #'+o.id:'Parcel menu';
- $('#content .order-head h2').textContent=o?'Parcel #'+o.id:'New parcel order';
- if(!o){$('#content .order-head small').textContent='Choose New parcel order to begin';document.querySelectorAll('[data-item]').forEach(b=>b.disabled=true);return}
- $('#pendingBill').textContent='Partial payment / pending parcel';
+ $('#content .catalog h2').textContent=o?'Add to Order #'+o.id:'Menu';
+ $('#content .order-head h2').textContent=o?'Order #'+o.id:'New order';
+ if(!o){$('#content .order-head small').textContent='Choose New order to begin';document.querySelectorAll('[data-item]').forEach(b=>b.disabled=true);return}
+ $('#pendingBill').textContent='Partial payment / pending bill';
  $('#move').hidden=true;
  const packing=document.createElement('button');packing.className='wide';packing.textContent='Packing charge';$('#content .panel-actions').prepend(packing);
  packing.onclick=()=>{
