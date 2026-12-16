@@ -1,0 +1,31 @@
+# Local restaurant records, credentials and backups
+data/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.bak
+*.trn
+*.log
+*.key
+*.pem
+*.pfx
+
+# Python and editor state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+
+# Generated delivery archives
+*.zip
+*.bundle
+outputs/*.jpg
+work/
+.pytest_cache/
+.coverage

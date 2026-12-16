@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {purchaseLineCents,purchaseMoneyCents}=require('../static/purchase-math.js');
+assert.equal(purchaseLineCents('2.5','40'),10000);
+assert.equal(purchaseLineCents('3','19.9950'),5999);
+assert.equal(purchaseLineCents('1','0.005'),1);
+assert.equal(purchaseLineCents('0.3333','0.0150'),0);
+assert.equal(purchaseLineCents('1000','0.1'),10000);
+assert.equal(purchaseLineCents('','10'),null);
+assert.equal(purchaseLineCents('1.00001','10'),null);
+assert.equal(purchaseMoneyCents('1.01'),101);
+assert.equal(purchaseMoneyCents('1.001'),null);
+console.log('PASS: purchase line rounding and decimal input validation');
