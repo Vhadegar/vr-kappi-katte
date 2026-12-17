@@ -65,7 +65,7 @@ def order(c, oid, user):
     from kk.loyalty import coupon_view, bill_rewards
     earned,coupons=bill_rewards(c,user['RestaurantId'],oid)
     from kk.customer_auth import portal_url
-    return dict(portal_url=portal_url(),order_number=o['DisplayNumber'],loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
+    return dict(service_mode=o['ServiceMode'],portal_url=portal_url(),order_number=o['DisplayNumber'],loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
         note=o['CancellationReason'] or o['Note'] or '',revision=bytes(o['Version']).hex(),lines=lines,
         customer_id=o['CustomerId'],customer_name=o['CustomerName'],customer_phone=o['CustomerPhone'],customer_note=o['CustomerNote'],
         opened_on=o['OpenedOn'].isoformat(),age_days=o['AgeDays'],due_on=o['DueOn'].isoformat() if o['DueOn'] else None,
@@ -82,7 +82,7 @@ def state(c, user):
     tables = one(c, 'SELECT COUNT(*) AS n FROM dbo.DiningTables WHERE RestaurantId=? AND IsActive=1', user['RestaurantId'])['n']
     ids = rows(c, "SELECT OrderId FROM dbo.Orders WHERE RestaurantId=? AND Status='OPEN'", user['RestaurantId'])
     all_orders=[order(c,r['OrderId'],user) for r in ids]
-    return dict(menu=menu, tables=tables, orders=[o for o in all_orders if o['order_type']=='DINE_IN'],parcels=[o for o in all_orders if o['order_type']=='PARCEL'],
+    return dict(mobile_requests=one(c,"SELECT COUNT(*) AS n FROM dbo.CustomerOrderRequests WHERE RestaurantId=? AND Status='SUBMITTED'",user['RestaurantId'])['n'],menu=menu, tables=tables, orders=[o for o in all_orders if o['order_type']=='DINE_IN'],parcels=[o for o in all_orders if o['order_type']=='PARCEL'],
                 user=dict(username=user['Username'], name=user['DisplayName'].replace('VR Kappi Katte', 'Kaapi Katte'), role=user['RoleCode']),
                 subscription=subscription(c, user))
 
@@ -142,6 +142,8 @@ def mutate(c, user, p):
         return None
 
     if action == 'new_parcel':
+        from kk.customer_orders import service_mode
+        mode=service_mode(p.get('service_mode','TAKEAWAY'))
         from kk.finance import begin_request
         from kk.receivables import save_customer
         payload={**p,'operation':'new_parcel'}
@@ -152,6 +154,7 @@ def mutate(c, user, p):
         if subscription(c,user)['Status'] not in {'ACTIVE','GRACE'}:
             raise HTTPException(403,'Renew the plan before starting a parcel order.')
         oid=one(c,"INSERT dbo.Orders(RestaurantId,TableId,OpenedBy,OrderType) OUTPUT INSERTED.OrderId VALUES(?,NULL,?,'PARCEL')",rid,user['UserId'])['OrderId']
+        c.execute('UPDATE dbo.Orders SET ServiceMode=? WHERE OrderId=?',mode,oid)
         save_customer(c,user,oid,p)
         c.execute("INSERT dbo.AuditLog(RestaurantId,ActorId,Action,EntityType,EntityId,Detail) VALUES(?,?,'NEW_PARCEL','ORDER',?,?)",rid,user['UserId'],oid,str(UUID(p['request_id'])))
         return {'bill':order(c,oid,user)}
@@ -210,7 +213,7 @@ def mutate(c, user, p):
         else:
             c.execute('DELETE FROM dbo.OrderItems WHERE OrderItemId=?', line['OrderItemId'])
     elif action == 'packing':
-        if not parcel:raise ValueError('Packing charges are for parcel orders only.')
+        if not parcel or o['service_mode']=='WALK_IN':raise ValueError('Packing charges are for takeaway orders only.')
         c.execute('UPDATE dbo.Orders SET PackingCharge=? WHERE OrderId=?',amount(p['packing_charge']),oid)
     elif action == 'details':
         from kk.loyalty import coupon_view

@@ -1,11 +1,13 @@
 # Kaapi Katte Billing
 
+Walk-in and takeaway orders use counter billing without tables. Linked customers can submit mobile orders for staff verification and counter payment without Razorpay. The customer portal includes their counter bill history and eligible loyalty earnings. See [Customer portal setup](CUSTOMER-PORTAL-SETUP.md#walk-in-takeaway-and-counter-payment) for updating the Dell with SQL migration 22.
+
 Independent cafe edition built from the local KK Dhaba application. Python/FastAPI and SQL Server with Windows Authentication; a browser counter for desktop and mobile.
 
 ## Features
 
 - Add/edit menu items, serving units, prices, tax rates and availability; Excel menu import with preview.
-- Takeaway-only counter with independent orders, packing charges, kitchen tickets and printable bills.
+- Walk-in and takeaway counter without tables, with independent orders, takeaway packing charges, kitchen tickets and printable bills.
 - Cash, UPI and card receipt recording; partial payments, pending balances and customer details.
 - Sales and collection reports, CSV exports, expenses, cash flow, purchases, stock and recipes.
 - Staff, owner and administrator permissions, password protection and audit records.
@@ -22,7 +24,7 @@ Use a NEW folder such as D:\VRKappiKatte. Do not copy the KK Dhaba .env, data di
 4. Run START-VR-KAPPI-KATTE.bat, then open http://localhost:8096.
 5. Sign in as vr_admin and configure initial access under Monthly plan. The inherited subscription feature requires explicit access dates before new items can be ordered. No paid renewal is invented.
 6. Sign in as vr_owner. Use Menu manager to add items or edit the sample menu. Sample prices are illustrative; items start disabled, with zero tax. Confirm and enable the actual menu.
-7. Set printer width under Counter settings. The app opens directly to Takeaway billing; select New order to begin.
+7. Set printer width under Counter settings. The app opens directly to Counter billing; choose Walk-in or Takeaway to begin.
 8. Test a kitchen ticket, takeaway bill, cash/UPI settlement and pending payment before live use.
 
 ## Bluetooth receipt printer

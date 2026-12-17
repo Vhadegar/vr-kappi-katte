@@ -30,3 +30,26 @@ test('logout clears customer details, rewards and cart from the page',async()=>{
  assert.equal(dom.get('#googleButton').innerHTML,'');
  assert.equal(dom.get('#account').hidden,true);
 });
+
+test('counter history renders paid counter bills and their loyalty alongside mobile requests',()=>{
+ const ctx={esc:v=>String(v??'').replace(/</g,'&lt;'),money:v=>'INR '+v,dateText:v=>v};
+ vm.createContext(ctx);vm.runInContext(source.match(/function counterHistory[^\n]+/)[0],ctx);
+ const html=ctx.counterHistory({requests:[{status:'SUBMITTED',service_mode:'WALK_IN',amount:2500,items:[{name:'Coffee',qty:1}],created_at:'today'}],bills:[{status:'paid',bill_number:'KK001',service_mode:'WALK_IN',total:2500,paid:2500,due:0,created:'today',lines:[{name:'Coffee',qty:1}],loyalty_earned:[{name:'Coffee offer',stamps:1}],earned_coupons:[{name:'Free coffee',code:'REWARD'}]}]});
+ assert.ok(html.includes('WAITING FOR STAFF'));
+ assert.ok(html.includes('KK001'));
+ assert.ok(html.includes('PAID'));
+ assert.ok(html.includes('Coffee offer: +1 stamps'));
+ assert.ok(html.includes('REWARD'));
+ assert.ok(!html.includes('Phone:'));
+});
+
+test('linked customers can add items for staff review when Razorpay is disabled',()=>{
+ const dom=nodes();
+ const ctx={$:s=>dom.get(s),esc:v=>v,money:v=>'INR '+v,renderCart:()=>{},document:{querySelectorAll:()=>[]},cart:new Map(),me:{linked:true},settings:{counter_ordering_enabled:true,ordering_enabled:false},menu:[{id:1,name:'Coffee',unit:'Cup',category:'BEVERAGES',price:2500}]};
+ vm.createContext(ctx);vm.runInContext(source.match(/function renderMenu[^\n]+/)[0],ctx);
+ ctx.renderMenu();const html=dom.get('#content').innerHTML;
+ assert.match(html,/data-plus="1"[^>]*>\+/);
+ assert.ok(!html.match(/data-plus="1"[^>]*disabled/));
+ assert.ok(html.includes('pay at the counter'));
+ assert.ok(!html.includes('Online payment is not available'));
+});

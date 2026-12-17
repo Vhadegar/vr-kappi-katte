@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
-from kk import customer_auth, loyalty, online_orders, providers, security, service
+from kk import customer_auth, customer_orders, loyalty, online_orders, providers, security, service
 from kk.db import ROOT, connect, one, rows
 
 router = APIRouter()
@@ -134,7 +134,8 @@ def customer_checkout(payload: dict, customer: Customer):
 
 @router.get('/api/customer/checkouts')
 def customer_checkouts(customer: Customer):
-    return {'orders': online_orders.customer_orders(customer)}
+    with connect() as c:
+        return {'orders': online_orders.customer_orders(customer),'requests':customer_orders.requests(c,customer,True),'bills':customer_orders.bills(c,customer)}
 
 
 @router.post('/api/customer/checkouts/{cid}/verify')
@@ -189,14 +190,14 @@ def online_orders_script():
 @router.get('/api/online-orders')
 def staff_online_orders(user: Staff):
     with connect() as c:
-        return {'orders': online_orders.staff_orders(c, user), 'config': customer_auth.config()}
+        return {'orders': online_orders.staff_orders(c, user),'requests':customer_orders.requests(c,user), 'config': customer_auth.config()}
 
 
 @router.post('/api/online-orders/{cid}/status')
 def staff_pickup(cid: str, payload: dict, user: Staff):
     with connect() as c:
         online_orders.set_pickup(c, user, cid, payload)
-        return {'orders': online_orders.staff_orders(c, user), 'config': customer_auth.config()}
+        return {'orders': online_orders.staff_orders(c, user),'requests':customer_orders.requests(c,user), 'config': customer_auth.config()}
 
 
 @router.post('/api/online-orders/{cid}/refresh')
@@ -207,7 +208,7 @@ def staff_reconcile(cid: str, user: Staff):
             raise HTTPException(404, 'Checkout not found.')
     online_orders.reconcile(cid)
     with connect() as c:
-        return {'orders': online_orders.staff_orders(c, user), 'config': customer_auth.config()}
+        return {'orders': online_orders.staff_orders(c, user),'requests':customer_orders.requests(c,user), 'config': customer_auth.config()}
 
 
 @router.post('/api/online-orders/{cid}/approve-expired')
@@ -226,7 +227,7 @@ def staff_approve_expired(cid: str, payload: dict, user: Staff):
             service.audit(c,user,'HONOR_EXPIRED_QUOTE','ONLINE_CHECKOUT',detail={'checkout_id':cid,'amount':row['Amount']})
     online_orders.reconcile(cid)
     with connect() as c:
-        return {'orders': online_orders.staff_orders(c,user),'config':customer_auth.config()}
+        return {'orders': online_orders.staff_orders(c,user),'requests':customer_orders.requests(c,user),'config':customer_auth.config()}
 
 
 @router.get('/api/online-orders/{cid}/bill')
@@ -276,3 +277,13 @@ def customer_links_script():
 @router.get('/customer/privacy')
 def customer_privacy():
     return FileResponse(ROOT/'static'/'customer-privacy.html',media_type='text/html')
+
+
+@router.post('/api/customer/order-requests')
+def submit_counter_order(payload: dict,customer: Customer):
+    return customer_orders.submit(customer,payload)
+
+
+@router.post('/api/customer-order-requests/{rid}/review')
+def review_counter_order(rid: str,payload: dict,user: Staff):
+    with connect() as c:return customer_orders.review(c,user,rid,payload)

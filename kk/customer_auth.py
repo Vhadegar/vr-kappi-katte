@@ -44,7 +44,7 @@ def config():
         os.getenv('VR_RAZORPAY_WEBHOOK_SECRET') and os.getenv('VR_SHOP_ADDRESS') and os.getenv('VR_SHOP_PHONE') and
         ((mode == 'live' and database_name() == 'VR_Kappi_Katte') or
          (mode == 'test' and database_name().startswith('VR_Kappi_Katte_Test_'))))
-    return dict(enabled=enabled, google_client_id=client_id if enabled else '', ordering_enabled=bool(payments),
+    return dict(counter_ordering_enabled=enabled,enabled=enabled, google_client_id=client_id if enabled else '', ordering_enabled=bool(payments),
         payment_mode=mode, shop_name='Kaapi Katte', shop_address=os.getenv('VR_SHOP_ADDRESS', ''),
         shop_phone=os.getenv('VR_SHOP_PHONE', ''), portal_url=portal_url())
 

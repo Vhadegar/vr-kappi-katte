@@ -15,7 +15,7 @@ git pull --ff-only origin main
 .\SETUP-DELL.bat
 ```
 
-Setup installs Google's token-verification library and applies additive migration **20_Google_Customer_Login.sql**, plus earlier missing migrations. Existing menu, prices, customer IDs, stamps, coupons, bills and payments are preserved. Legacy SMS session tables are retained but no longer authenticate customer requests. Customers need to sign in with Google; staff passwords remain the same.
+Setup installs Google's token-verification library and applies additive migrations **20_Google_Customer_Login.sql** and **22_Counter_Mobile_Orders.sql**, plus earlier missing migrations. Existing menu, prices, customer IDs, stamps, coupons, bills and payments are preserved. Legacy SMS session tables are retained but no longer authenticate customer requests. Customers need to sign in with Google; staff passwords remain the same.
 
 For a separate least-privilege runtime SQL account, the administrator should run script **21_Grant_Google_Login_Runtime_Access.sql**, replacing its placeholder with the actual existing database user. Earlier grants for billing, loyalty and online ordering must also be present. A runtime database owner does not need those grant scripts.
 
@@ -66,15 +66,27 @@ Refresh with Ctrl+F5. No tunnel change is needed: the existing public hostname s
 5. Staff check the Google email/name and saved customer name/mobile with the customer, tick the in-person confirmation and select **Confirm account link**.
 6. Customer selects **Staff linked it? Refresh my account**.
 
-The existing `CustomerId` is linked; loyalty records are not moved, copied or reset. For a new mobile number, staff create a new customer record. Customers can browse the menu before linking, but rewards, order history and online checkout require the staff-approved mobile link.
+The existing `CustomerId` is linked; loyalty records are not moved, copied or reset. For a new mobile number, staff create a new customer record. Customers can browse the menu before linking, but rewards, order history and submitting orders require the staff-approved mobile link.
 
 One mobile/customer record can be linked to one Google account. Staff cannot overwrite an existing link. The owner/admin may use **Check existing mobile link → Unlink after owner review**, with a reason, to correct a mistake. Unlinking signs that Google account out, preserves the mobile's history, and allows a fresh in-person link. It does not transfer rewards between different mobile numbers. Linked mobile numbers cannot be changed through bill editing.
+
+## Walk-in, takeaway and counter payment
+
+No table numbers are used. Staff counter billing has **Walk-in** and **Takeaway** new-order buttons. Walk-in means the customer has the food/drink at the shop, standing or sitting; it has no packing charge. Takeaway allows a packing charge. Existing orders default to takeaway; no past bills or balances are changed.
+
+A linked customer chooses their items, Walk-in or Takeaway, then **Send order to staff · Pay at counter**. This works with `VR_ONLINE_ORDERING_ENABLED=no` and requires no Razorpay account. The request is unpaid and earns no stamps. Its estimate is calculated from SQL menu prices; customer-entered totals are ignored.
+
+Staff open **Mobile orders**, choose **Verify & accept** (or reject with a reason), then **Open counter order / collect payment**. Acceptance creates one editable unpaid counter order, preserving the linked CustomerId. Prices and availability are rechecked; changed quotes must be rejected and resubmitted. Staff may apply counter coupons and collect Cash/UPI/Card using the normal bill flow. Approval retries cannot create a second order. A pending request count appears in the staff navigation and refreshes with counter state; keep the staff app open. This is polling, not SMS or background push.
+
+**My orders** includes the latest 100 mobile requests and 100 ordinary counter bills saved to the linked CustomerId, including previous counter sales. Gateway checkouts are shown separately without duplicating their bills. Customer order/reward pages refresh every 15 seconds while visible. Eligible fully paid bills earn configured stamps exactly once, regardless of whether staff or the customer started the order. Partial payments, cancelled bills, free items and nonqualifying menu items do not earn stamps. Staff must select the saved customer or enter their correct mobile before payment: anonymous walk-in sales cannot be matched to a Google account automatically. This change does not invent rewards for old anonymous bills or apply newly created offers to past sales.
+
+Back up SQL and run `SETUP-DELL.bat` after pulling this update to apply migration **22**. For an existing least-privilege runtime SQL user, the administrator can apply optional **23_Grant_Mobile_Order_Runtime_Access.sql** with the actual database user substituted. Restart only the cafe app/task. Google and the Cloudflare tunnel keep their existing configuration.
 
 ## Rewards and pickup orders
 
 Customers see their own stamp progress, coupons and active offers. Coupon redemption is currently performed by staff at the counter; online checkout does not apply coupons. SMS/WhatsApp notifications are not sent.
 
-The existing Razorpay pickup integration remains separate from login. To enable it after testing, configure the real pickup address/contact and:
+The optional Razorpay pickup integration remains separate from staff-reviewed counter orders and login. To enable it after testing, configure the real pickup address/contact and:
 
 ```ini
 VR_ONLINE_ORDERING_ENABLED=yes
