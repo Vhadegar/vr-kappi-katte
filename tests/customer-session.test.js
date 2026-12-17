@@ -13,7 +13,7 @@ test('a customer change clears old private content before making the account vis
  const pending=ctx.useAccount();await new Promise(resolve=>setImmediate(resolve));
  assert.equal(dom.get('#content').innerHTML,'');
  assert.equal(dom.get('#account').hidden,false);
- assert.ok(dom.get('#identity').textContent.includes('9999988888'));
+ assert.equal(dom.get('#identity').textContent,'New customer');
  pageFinished();await pending;
 });
 
