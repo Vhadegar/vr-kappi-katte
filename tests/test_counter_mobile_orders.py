@@ -10,6 +10,17 @@ from kk.api import app
 from test_customer_portal import configured
 
 
+def test_mobile_migration_order_reference_matches_existing_sql_order_key():
+    from pathlib import Path
+    import re
+    root=Path(__file__).resolve().parents[1]/'outputs'/'sql'
+    base=(root/'01_Create_VR_Kappi_Katte.sql').read_text(encoding='utf-8-sig')
+    migration=(root/'22_Counter_Mobile_Orders.sql').read_text(encoding='utf-8-sig')
+    parent=re.search(r'CREATE TABLE dbo\.Orders\s*\(\s*OrderId\s+(\w+)',base,re.I)
+    child=re.search(r'OrderId\s+(\w+)\s+NULL REFERENCES dbo\.Orders',migration,re.I)
+    assert parent and child and parent[1].lower()==child[1].lower()
+
+
 def test_counter_ordering_does_not_require_razorpay(configured,monkeypatch):
     monkeypatch.setenv('VR_ONLINE_ORDERING_ENABLED','no')
     monkeypatch.delenv('VR_RAZORPAY_KEY_SECRET',raising=False)

@@ -10,7 +10,7 @@ CREATE TABLE dbo.CustomerOrderRequests(
     RequestId uniqueidentifier PRIMARY KEY,RestaurantId int NOT NULL,CustomerId int NOT NULL,
     ClientRequestId uniqueidentifier NOT NULL,PayloadHash char(64) NOT NULL,Snapshot nvarchar(max) NOT NULL,
     Status varchar(12) NOT NULL DEFAULT 'SUBMITTED' CHECK(Status IN('SUBMITTED','ACCEPTED','REJECTED')),
-    OrderId int NULL REFERENCES dbo.Orders(OrderId),Reason nvarchar(250) NOT NULL DEFAULT '',
+    OrderId bigint NULL REFERENCES dbo.Orders(OrderId),Reason nvarchar(250) NOT NULL DEFAULT '',
     CreatedAt datetime2(0) NOT NULL DEFAULT SYSUTCDATETIME(),ReviewedAt datetime2(0) NULL,
     ReviewedBy int NULL REFERENCES dbo.AppUsers(UserId),Version rowversion NOT NULL,
     FOREIGN KEY(RestaurantId,CustomerId) REFERENCES dbo.Customers(RestaurantId,CustomerId),
