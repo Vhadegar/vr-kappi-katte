@@ -20,7 +20,7 @@ test('receipt separates ordered quantity from serving unit and calculates line a
  assert.ok(html.includes('Order #7'));
  assert.ok(html.includes('class="receipt-qr"'));
  assert.ok(html.includes('https://kaapikatte.vrenterprisesmdg.in/customer'));
- assert.ok(html.includes('Mobile OTP sign-in required'));
+ assert.ok(html.includes('Google sign-in required'));
  assert.ok(!html.includes('Order 123'));
  assert.ok(html.includes('Coffee club: +10 stamps'));
  assert.ok(html.includes('KK-TEST'));

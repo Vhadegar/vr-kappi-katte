@@ -14,13 +14,18 @@ router = APIRouter()
 
 
 def current_customer(request: Request):
-    return customer_auth.customer_session(request.cookies.get(customer_auth.COOKIE))
+    return customer_auth.linked_customer(request.cookies.get(customer_auth.COOKIE))
 
 
 def current_staff(request: Request):
     return security.get_user(request.cookies.get('kk_session'))
 
 
+def current_google(request: Request):
+    return customer_auth.customer_session(request.cookies.get(customer_auth.COOKIE))
+
+
+GoogleCustomer = Annotated[dict, Depends(current_google)]
 Customer = Annotated[dict, Depends(current_customer)]
 Staff = Annotated[dict, Depends(current_staff)]
 
@@ -62,16 +67,30 @@ def public_config():
 
 
 @router.post('/api/customer/otp/send')
-def customer_send_code(payload: dict, request: Request):
-    return customer_auth.send_code(payload.get('phone'), request.client.host if request.client else 'unknown')
-
-
 @router.post('/api/customer/otp/verify')
-def customer_verify_code(payload: dict, response: Response):
-    token = customer_auth.verify_code(payload.get('challenge_id'), payload.get('code'))
-    response.set_cookie(customer_auth.COOKIE, token, max_age=7*86400, httponly=True,
-                        secure=True, samesite='strict', path='/')
-    return {'ok': True}
+def retired_sms_login():
+    raise HTTPException(410, 'SMS login was replaced by Google sign-in. Refresh the customer page.')
+
+
+@router.post('/api/customer/google/start')
+def google_start(request: Request, response: Response):
+    nonce=customer_auth.start_google(request.client.host if request.client else 'unknown',request.cookies.get(customer_auth.NONCE_COOKIE))
+    response.set_cookie(customer_auth.NONCE_COOKIE,nonce,max_age=600,httponly=True,secure=True,samesite='strict',path='/')
+    return {'nonce':nonce,'client_id':customer_auth.config()['google_client_id']}
+
+
+@router.post('/api/customer/google/login')
+def google_login(payload: dict,request: Request,response: Response):
+    token=customer_auth.google_login(payload.get('credential'),request.cookies.get(customer_auth.NONCE_COOKIE))
+    response.set_cookie(customer_auth.COOKIE,token,max_age=7*86400,httponly=True,secure=True,samesite='strict',path='/')
+    response.delete_cookie(customer_auth.NONCE_COOKIE,path='/')
+    return {'ok':True}
+
+
+@router.post('/api/customer/link-code')
+def customer_link_code(customer: GoogleCustomer):
+    from kk import customer_links
+    with connect() as c:return customer_links.issue_code(c,customer)
 
 
 @router.post('/api/customer/logout')
@@ -82,12 +101,12 @@ def customer_logout(request: Request, response: Response):
 
 
 @router.get('/api/customer/me')
-def customer_me(customer: Customer):
-    return {'name': customer['Name'], 'phone': customer['Phone']}
+def customer_me(customer: GoogleCustomer):
+    return {'name':customer['Name'],'phone':customer['Phone'],'email':customer['Email'],'linked':customer['CustomerId'] is not None}
 
 
 @router.get('/api/customer/menu')
-def customer_menu(customer: Customer):
+def customer_menu(customer: GoogleCustomer):
     with connect() as c:
         menu = rows(c, "SELECT MenuItemId AS id,Name AS name,Unit AS unit,Price AS price,TaxRate AS tax,CategoryCode AS category FROM dbo.MenuItems WHERE RestaurantId=? AND IsAvailable=1 AND Price>0 AND CategoryCode IN ('VEG','BEVERAGES') ORDER BY CategoryCode,Name", customer['RestaurantId'])
     return {'items': [dict(m, price=service.cents(m['price'])) for m in menu]}
@@ -223,3 +242,37 @@ def staff_online_bill(cid: str, user: Staff):
 def staff_online_kitchen(cid: str, user: Staff):
     with connect() as c:
         return online_orders.kitchen_ticket(c, user, cid)
+
+
+@router.post('/api/customer-links/preview')
+def preview_customer_link(payload: dict,user: Staff):
+    from kk import customer_links
+    with connect() as c:return customer_links.preview(c,user,payload)
+
+
+@router.post('/api/customer-links/link')
+def staff_link_customer(payload: dict,user: Staff):
+    from kk import customer_links
+    with connect() as c:return customer_links.link(c,user,payload)
+
+
+@router.get('/api/customer-links')
+def staff_lookup_customer_link(user: Staff,phone: str=''):
+    from kk import customer_links
+    with connect() as c:return {'account':customer_links.lookup(c,user,phone)}
+
+
+@router.post('/api/customer-links/unlink')
+def staff_unlink_customer(payload: dict,user: Staff):
+    from kk import customer_links
+    with connect() as c:return customer_links.unlink(c,user,payload)
+
+
+@router.get('/customer-links.js')
+def customer_links_script():
+    return FileResponse(ROOT/'static'/'customer-links.js',media_type='text/javascript')
+
+
+@router.get('/customer/privacy')
+def customer_privacy():
+    return FileResponse(ROOT/'static'/'customer-privacy.html',media_type='text/html')

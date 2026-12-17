@@ -34,7 +34,8 @@ async def request_security(request: Request, call_next):
     result.headers['Cache-Control'] = 'no-store'
     result.headers['X-Content-Type-Options'] = 'nosniff'
     result.headers['X-Frame-Options'] = 'DENY'
-    result.headers['Referrer-Policy'] = 'same-origin'
+    result.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin' if request.url.path.startswith('/customer') else 'no-referrer'
+    if request.url.path.startswith('/customer'):result.headers['Cross-Origin-Opener-Policy']='same-origin-allow-popups'
     return result
 
 

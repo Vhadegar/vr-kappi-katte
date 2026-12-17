@@ -6,3 +6,4 @@ openpyxl==3.1.5
 defusedxml==0.7.1
 
 qrcode==8.2
+google-auth[requests,rsa]==2.63.7

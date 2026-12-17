@@ -48,8 +48,8 @@ def save_customer(c,user,oid,p,required=False):
     if not customer and existing['CustomerId'] and name==existing['CustomerName'] and phone==existing['CustomerPhone']:
         customer=one(c,'SELECT * FROM dbo.Customers WHERE RestaurantId=? AND CustomerId=?',user['RestaurantId'],existing['CustomerId'])
     if customer:
-        if phone_number(customer['Phone']) != phone and (one(c,'SELECT TOP(1) CouponId FROM dbo.LoyaltyCoupons WHERE CustomerId=?',customer['CustomerId']) or one(c,'SELECT TOP(1) OrderId FROM dbo.LoyaltyEarnings WHERE CustomerId=?',customer['CustomerId'])):
-            raise ValueError('This customer has loyalty history. Use their saved mobile number or create a separate customer.')
+        if phone_number(customer['Phone']) != phone and (one(c,'SELECT TOP(1) CouponId FROM dbo.LoyaltyCoupons WHERE CustomerId=?',customer['CustomerId']) or one(c,'SELECT TOP(1) OrderId FROM dbo.LoyaltyEarnings WHERE CustomerId=?',customer['CustomerId']) or one(c,'SELECT GoogleAccountId FROM dbo.CustomerGoogleAccounts WHERE CustomerId=?',customer['CustomerId'])):
+            raise ValueError('This customer has loyalty history or a linked Google account. Use their saved mobile number or create a separate customer.')
         cid=customer['CustomerId']
         c.execute('UPDATE dbo.Customers SET Name=?,Phone=?,Note=?,UpdatedAt=SYSUTCDATETIME() WHERE CustomerId=?',name,phone,note,cid)
     else:

@@ -6,7 +6,6 @@ import json
 import os
 import re
 import urllib.error
-import urllib.parse
 import urllib.request
 
 from fastapi import HTTPException
@@ -25,23 +24,6 @@ def json_request(url, method='GET', headers=None, data=None):
         return result
     except (urllib.error.URLError, ValueError, TimeoutError, OSError):
         raise HTTPException(503, 'The service could not be reached. Please retry shortly.') from None
-
-
-def send_otp(phone):
-    query = urllib.parse.urlencode(dict(template_id=os.environ['VR_MSG91_TEMPLATE_ID'],
-        mobile='91'+phone, otp_length=6, otp_expiry=5))
-    result = json_request('https://control.msg91.com/api/v5/otp?'+query, 'POST',
-                          {'authkey': os.environ['VR_MSG91_AUTH_KEY']}, {})
-    if result.get('type') != 'success':
-        raise HTTPException(503, 'Unable to send the SMS code. Please try later or contact the cafe.')
-
-
-def verify_otp(phone, code):
-    query = urllib.parse.urlencode(dict(mobile='91'+phone, otp=code))
-    result = json_request('https://control.msg91.com/api/v5/otp/verify?'+query,
-                          headers={'authkey': os.environ['VR_MSG91_AUTH_KEY']})
-    return result.get('type') == 'success' and str(result.get('message', '')).strip().lower() in {
-        'otp verified success', 'otp verified successfully'}
 
 
 def razorpay(path, method='GET', data=None):

@@ -10,7 +10,7 @@ Independent cafe edition built from the local KK Dhaba application. Python/FastA
 - Sales and collection reports, CSV exports, expenses, cash flow, purchases, stock and recipes.
 - Staff, owner and administrator permissions, password protection and audit records.
 - Installable browser interface, responsive mobile counter and 48/58/72 mm receipt layouts.
-- Receipt QR, customer mobile OTP login, private rewards lookup and Razorpay pickup ordering (provider accounts/configuration required).
+- Receipt QR, customer Google login, private rewards lookup and Razorpay pickup ordering (provider accounts/configuration required).
 
 ## Install on the Dell
 
@@ -102,6 +102,8 @@ Open-order numbers are provisional. If several orders are open, their draft numb
 
 Update with the cafe app/task stopped, back up the database, pull main, and run SETUP-DELL.bat (or run outputs/sql/17_Successful_Order_Numbers.sql in SSMS as the schema administrator). Restart the app/task and refresh the browser. Script 17 gives existing paid/pending orders consecutive successful numbers and preserves bills, customer details, coupons, menu, stock and accounts. It is repeatable and preserves already assigned successful numbers. No identity reseeding or transaction deletion is performed.
 
-## Customer QR, mobile OTP and pickup payments
+## Customer QR, Google login and pickup payments
 
-See [CUSTOMER-PORTAL-SETUP.md](CUSTOMER-PORTAL-SETUP.md) for the additive database migration, MSG91/Razorpay setup, isolated test installation, webhook and activation steps. The customer URL is https://kaapikatte.vrenterprisesmdg.in/customer. OTP and ordering stay disabled until explicitly configured. Coupon redemption remains at the cafe counter; the portal shows earned coupons and current offers.
+See [CUSTOMER-PORTAL-SETUP.md](CUSTOMER-PORTAL-SETUP.md) for the additive database migration, Google/Razorpay setup, isolated test installation, webhook and activation steps. The customer URL is https://kaapikatte.vrenterprisesmdg.in/customer. Google sign-in and ordering stay disabled until explicitly configured. Coupon redemption remains at the cafe counter; the portal shows earned coupons and current offers.
+
+Google login replaces SMS login. Customers generate a five-minute linking code; staff use Offers & loyalty → Link Google customer to attach the existing mobile record. See CUSTOMER-PORTAL-SETUP.md for the Google Client ID and migration 20/optional grants 21.
