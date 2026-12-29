@@ -259,7 +259,7 @@ def apply_coupon(c, user, oid, p):
         if not coupon:
             offer = one(c, "SELECT * FROM dbo.LoyaltyOffers WHERE RestaurantId=? AND Kind='FESTIVAL' AND Code=? AND IsDeleted=0 AND IsEnabled=1 AND StartsOn<=? AND EndsOn>=?", rid, code, day, day)
             if not offer:
-                raise ValueError('Coupon not found for this customer, or festival code is inactive.')
+                raise ValueError('Coupon code not found or inactive. Enter the code (not the offer name), or use a listed coupon. Paid purchases earn stamps automatically; applying a coupon does not add stamps.')
             coupon = one(c, 'SELECT * FROM dbo.LoyaltyCoupons WHERE RestaurantId=? AND OfferId=? AND CustomerId=?', rid, offer['OfferId'], cid)
             if not coupon:
                 coupon_id = issue_coupon(c, user, offer, cid, 1, offer['EndsOn'])
@@ -308,14 +308,18 @@ def earn_paid_order(c, user, oid):
             WHERE i.OrderId=? AND f.OfferId=? AND i.UnitPrice>0 AND i.RewardCouponId IS NULL''', oid, offer['OfferId'])['n']
         if not count:
             continue
-        previous = int(one(c, 'SELECT COALESCE(SUM(Quantity),0) AS n FROM dbo.LoyaltyEarnings WHERE OfferId=? AND CustomerId=?', offer['OfferId'], o['CustomerId'])['n'])
-        before, after = previous // offer['Target'], (previous + int(count)) // offer['Target']
-        if after - before > 1000:
-            raise ValueError('Too many loyalty rewards on one bill. Ask the owner to review the offer target.')
-        c.execute('INSERT dbo.LoyaltyEarnings(RestaurantId,OfferId,OrderId,CustomerId,Quantity) VALUES(?,?,?,?,?)', user['RestaurantId'], offer['OfferId'], oid, o['CustomerId'], int(count))
-        for number in range(before + 1, after + 1):
-            issue_coupon(c, user, offer, o['CustomerId'], number, day + timedelta(days=offer['ValidDays']), oid)
-        audit(c, user, 'EARN_STAMPS', 'ORDER', oid, {'offer_id': offer['OfferId'], 'quantity': int(count), 'coupons': after - before})
+        credit_stamps(c,user,offer,oid,o['CustomerId'],int(count),day)
+
+
+def credit_stamps(c,user,offer,oid,cid,count,day):
+    previous = int(one(c, 'SELECT COALESCE(SUM(Quantity),0) AS n FROM dbo.LoyaltyEarnings WHERE OfferId=? AND CustomerId=?', offer['OfferId'], cid)['n'])
+    before, after = previous // offer['Target'], (previous + count) // offer['Target']
+    if after - before > 1000:
+        raise ValueError('Too many loyalty rewards on one bill. Ask the owner to review the offer target.')
+    c.execute('INSERT dbo.LoyaltyEarnings(RestaurantId,OfferId,OrderId,CustomerId,Quantity) VALUES(?,?,?,?,?)', user['RestaurantId'], offer['OfferId'], oid, cid, count)
+    for number in range(before + 1, after + 1):
+        issue_coupon(c, user, offer, cid, number, day + timedelta(days=offer['ValidDays']), oid)
+    audit(c, user, 'EARN_STAMPS', 'ORDER', oid, {'offer_id': offer['OfferId'], 'quantity': count, 'coupons': after - before})
 
 
 def bill_rewards(c, rid, oid):

@@ -349,3 +349,20 @@ def order_coupon(oid: int, payload: dict, user: User):
 
 from kk.customer_api import router as customer_router
 app.include_router(customer_router)
+
+
+@app.post('/api/loyalty/sync/preview')
+def preview_loyalty_sync(payload: dict,user: User):
+    from kk import loyalty_sync
+    with connect() as c:return loyalty_sync.preview(c,user,payload)[0]
+
+
+@app.post('/api/loyalty/sync/apply')
+def apply_loyalty_sync(payload: dict,user: User):
+    from kk import loyalty_sync
+    with connect() as c:return loyalty_sync.apply(c,user,payload)
+
+
+@app.get('/api/build')
+def build_info():
+    return {'release':'loyalty-sync-2026-12-v1','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync']}
