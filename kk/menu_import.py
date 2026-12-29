@@ -141,19 +141,38 @@ def commit(c,user,p):
     return {'ok':True,'counts':prepared['counts']}
 
 
-def cafe_draft(c,user,mode='update'):
+def cafe_draft(c,user,mode='update',choices=None):
     security.require_role(user,'OWNER','ADMIN')
     service.lock_restaurant(c,user)
+    if choices is None:choices={}
+    if not isinstance(choices,dict) or len(choices)>MAX_ROWS:raise ValueError('Invalid menu match choices.')
     source=json.loads((db.ROOT/'outputs'/'menu'/'kaapi-katte-menu.json').read_text(encoding='utf-8'))
-    parsed=[]
+    parsed=[];conflicts=[]
     for n,raw in enumerate(source,2):
         raw=dict(raw)
-        names=[raw['name']]+raw.pop('aliases',[])
-        matches=[]
+        source_name=raw['name']
+        names=[source_name]+raw.pop('aliases',[])
+        found={}
         for name in names:
-            matches.extend(db.rows(c,'SELECT Name,Unit,TaxRate FROM dbo.MenuItems WHERE RestaurantId=? AND Name=?',user['RestaurantId'],name))
-        if len(matches)>1:raise ValueError('Multiple existing versions match '+raw['name']+'. Review the menu before loading this list.')
-        if matches:
-            raw.update(name=matches[0]['Name'],unit=matches[0]['Unit'],tax=str(matches[0]['TaxRate']))
+            for match in db.rows(c,"""SELECT m.MenuItemId,m.Name,m.Unit,m.TaxRate,m.Price,m.IsAvailable,
+                (SELECT COUNT_BIG(*) FROM dbo.OrderItems i WHERE i.MenuItemId=m.MenuItemId) AS OrderLines,
+                (SELECT COUNT_BIG(*) FROM dbo.LoyaltyOfferItems f WHERE f.MenuItemId=m.MenuItemId) AS OfferLinks
+                FROM dbo.MenuItems m WHERE m.RestaurantId=? AND m.Name=?""",user['RestaurantId'],name):
+                found[match['MenuItemId']]=match
+        matches=list(found.values())
+        selected=choices.get(source_name)
+        if selected not in (None,''):
+            try:selected=int(selected)
+            except (ValueError,TypeError):raise ValueError('Choose an existing item from the match list.')
+            if selected not in found:raise ValueError('The selected match for '+source_name+' changed. Preview again.')
+            match=found[selected]
+        elif len(matches)>1:
+            conflicts.append(dict(name=source_name,matches=[dict(id=m['MenuItemId'],name=m['Name'],unit=m['Unit'],price=str(m['Price']),active=bool(m['IsAvailable']),order_lines=int(m['OrderLines']),offer_links=int(m['OfferLinks'])) for m in matches]))
+            parsed.append({'row':n,'input':raw,'error':'Select which existing '+source_name+' item to update, then preview again.'})
+            continue
+        else:match=matches[0] if matches else None
+        if match:raw.update(name=match['Name'],unit=match['Unit'],tax=str(match['TaxRate']))
         parsed.append({'row':n,'item':validate_row(raw)})
-    return plan(c,user,parsed,mode)
+    result=plan(c,user,parsed,mode)
+    result['conflicts']=conflicts
+    return result

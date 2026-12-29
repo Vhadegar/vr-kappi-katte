@@ -384,4 +384,4 @@ def order_loyalty_status(user: User,number: int):
 
 @app.post('/api/menu-import/cafe-draft')
 def cafe_menu_draft(payload: dict,user: User):
-    with connect() as c:return menu_import.cafe_draft(c,user,payload.get('mode','update'))
+    with connect() as c:return menu_import.cafe_draft(c,user,payload.get('mode','update'),payload.get('choices'))
