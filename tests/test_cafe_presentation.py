@@ -17,7 +17,7 @@ def test_cafe_navigation_and_unicode():
 
 @pytest.mark.parametrize('category', ['Alcohol', 'Non-veg'])
 def test_reject_non_vegetarian_menu_import(category):
-    with pytest.raises(ValueError, match='Veg or Beverages'):
+    with pytest.raises(ValueError, match='Veg, Egg or Beverages'):
         validate_row(dict(name='Test', category=category, price='20'))
 
 

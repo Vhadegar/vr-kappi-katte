@@ -76,7 +76,7 @@ def review(c,user,rid,p):
         # Recheck availability and prices before making an editable, unpaid counter order.
         fresh=online_orders.quote_cart(c,dict(user,Phone=customer['Phone']),snap)
         if snap['service_mode']=='WALK_IN':fresh['packing']=0;fresh['total']=fresh['subtotal']+fresh['tax']
-        if fresh['items']!=snap['items'] or fresh['total']!=snap['total']:
+        if fresh['items']!=[dict(i,size=i.get('size','STANDARD')) for i in snap['items']] or fresh['total']!=snap['total']:
             raise HTTPException(409,'Menu or prices changed. Reject this request and ask the customer to submit again.')
         bill=service.mutate(c,user,dict(action='new_parcel',request_id=str(row['RequestId']),service_mode=snap['service_mode'],
             customer_id=row['CustomerId'],customer_name=customer['Name'],customer_phone=customer['Phone']))['bill']
@@ -84,8 +84,8 @@ def review(c,user,rid,p):
         selected=order_offers.validate_selection(c,user,(snap.get('stamp_offer') or {}).get('id'),{i['id'] for i in fresh['items']})
         c.execute('UPDATE dbo.Orders SET LoyaltyOfferId=? WHERE OrderId=?',selected['id'] if selected else None,oid)
         for item in fresh['items']:
-            c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,Unit,UnitPrice,TaxRate,Quantity)
-                VALUES(?,?,?,?,?,?,?,?,?)''',user['RestaurantId'],oid,item['id'],item['name'],item['category'],item['unit'],Decimal(item['price'])/100,Decimal(item['tax']),item['qty'])
+            c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,Unit,UnitPrice,TaxRate,Quantity,SizeCode)
+                VALUES(?,?,?,?,?,?,?,?,?,?)''',user['RestaurantId'],oid,item['id'],item['name'],item['category'],item['unit'],Decimal(item['price'])/100,Decimal(item['tax']),item['qty'],item.get('size','STANDARD'))
         c.execute('UPDATE dbo.Orders SET PackingCharge=?,Note=? WHERE OrderId=?',Decimal(fresh['packing'])/100,snap['note'],oid)
         if snap.get('coupon_code'):
             current=service.order(c,oid,user)

@@ -365,7 +365,7 @@ def apply_loyalty_sync(payload: dict,user: User):
 
 @app.get('/api/build')
 def build_info():
-    return {'release':'order-offers-2026-12-v2','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync','order-offer-selection','order-stamp-diagnostics']}
+    return {'release':'menu-sizes-2026-12-v3','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync','order-offer-selection','order-stamp-diagnostics']}
 
 
 @app.post('/api/orders/{oid}/stamp-offer')
@@ -380,3 +380,8 @@ def select_stamp_offer(oid: int,payload: dict,user: User):
 def order_loyalty_status(user: User,number: int):
     from kk import order_offers
     with connect() as c:return order_offers.diagnose(c,user,number)
+
+
+@app.post('/api/menu-import/cafe-draft')
+def cafe_menu_draft(payload: dict,user: User):
+    with connect() as c:return menu_import.cafe_draft(c,user,payload.get('mode','update'))

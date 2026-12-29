@@ -25,7 +25,7 @@ def validate_row(p):
     name,unit=text(p.get('name')),text(p.get('unit')) or 'portion'
     category=text(p.get('category'))
     categories={k.casefold():k for k in service.CATEGORIES}
-    if category.casefold() not in categories:raise ValueError('Category must be Veg or Beverages.')
+    if category.casefold() not in categories:raise ValueError('Category must be Veg, Egg or Beverages.')
     if not name or len(name)>100 or len(unit)>30:raise ValueError('Name is required (up to 100 characters); unit up to 30 characters.')
     if text(p.get('price'))=='':raise ValueError('Price is required; enter 0 explicitly for a free item.')
     price=service.amount(p['price'])
@@ -33,7 +33,12 @@ def validate_row(p):
     if tax>100:raise ValueError('Tax must be between 0 and 100.')
     available=text(p.get('available','Yes')).casefold()
     if available not in {'yes','no','true','false','1','0',''}:raise ValueError('Available must be Yes or No.')
-    return dict(name=name,category=categories[category.casefold()],unit=unit,price=str(price),tax=str(tax),active=available not in {'no','false','0'})
+    result=dict(name=name,category=categories[category.casefold()],unit=unit,price=str(price),tax=str(tax),active=available not in {'no','false','0'})
+    if 'half_price' in p:
+        from kk.menu_sizes import half_price
+        half=half_price(p.get('half_price'),price)
+        result['half_price']=str(half) if half is not None else None
+    return result
 
 
 def parse_excel(raw):
@@ -134,3 +139,21 @@ def commit(c,user,p):
         service.mutate(c,user,{'action':'menu',**item,'id':existing['MenuItemId'] if existing else None})
     service.audit(c,user,'IMPORT_MENU','RESTAURANT',user['RestaurantId'],prepared['counts'])
     return {'ok':True,'counts':prepared['counts']}
+
+
+def cafe_draft(c,user,mode='update'):
+    security.require_role(user,'OWNER','ADMIN')
+    service.lock_restaurant(c,user)
+    source=json.loads((db.ROOT/'outputs'/'menu'/'kaapi-katte-menu.json').read_text(encoding='utf-8'))
+    parsed=[]
+    for n,raw in enumerate(source,2):
+        raw=dict(raw)
+        names=[raw['name']]+raw.pop('aliases',[])
+        matches=[]
+        for name in names:
+            matches.extend(db.rows(c,'SELECT Name,Unit,TaxRate FROM dbo.MenuItems WHERE RestaurantId=? AND Name=?',user['RestaurantId'],name))
+        if len(matches)>1:raise ValueError('Multiple existing versions match '+raw['name']+'. Review the menu before loading this list.')
+        if matches:
+            raw.update(name=matches[0]['Name'],unit=matches[0]['Unit'],tax=str(matches[0]['TaxRate']))
+        parsed.append({'row':n,'item':validate_row(raw)})
+    return plan(c,user,parsed,mode)

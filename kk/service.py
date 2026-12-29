@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from kk.db import one, rows
 from kk.security import require_role, hash_password
 
-CATEGORIES = {'Veg': 'VEG', 'Beverages': 'BEVERAGES'}
+CATEGORIES = {'Veg': 'VEG','Egg':'EGG', 'Beverages': 'BEVERAGES'}
 LABELS = {'NON_VEG': 'Non-veg', 'ALCOHOL': 'Alcohol', **{v: k for k, v in CATEGORIES.items()}}
 
 
@@ -57,7 +57,7 @@ def order(c, oid, user):
         LEFT JOIN dbo.Bills b ON b.OrderId=o.OrderId
         LEFT JOIN dbo.LoyaltyOffers lf ON lf.OfferId=o.LoyaltyOfferId AND lf.RestaurantId=o.RestaurantId WHERE o.OrderId=? AND o.RestaurantId=?""",oid,user['RestaurantId'])
     if not o:raise ValueError('Order not found.')
-    lines=[dict(menu_item_id=i['MenuItemId'],id=i['OrderItemId'],name=i['ItemName'],unit=i['Unit'],category=LABELS[i['CategoryCode']],reward_coupon_id=i['RewardCouponId'],price=cents(i['UnitPrice']),tax=str(i['TaxRate']),qty=i['Quantity'],sent=i['SentQuantity']) for i in rows(c,'SELECT * FROM dbo.OrderItems WHERE OrderId=? ORDER BY OrderItemId',oid)]
+    lines=[dict(menu_item_id=i['MenuItemId'],id=i['OrderItemId'],name=i['ItemName'],unit=i['Unit'],size=i['SizeCode'],category=LABELS[i['CategoryCode']],reward_coupon_id=i['RewardCouponId'],price=cents(i['UnitPrice']),tax=str(i['TaxRate']),qty=i['Quantity'],sent=i['SentQuantity']) for i in rows(c,'SELECT * FROM dbo.OrderItems WHERE OrderId=? ORDER BY OrderItemId',oid)]
     receipts=[dict(id=r['PaymentId'],amount=cents(r['Amount']),method=r['Method'],received_on=r['ReceivedOn'].isoformat(),recorded_at=iso(r['PaidAt']),reference=r['Reference']) for r in rows(c,'SELECT * FROM dbo.Payments WHERE BillId=? ORDER BY PaymentId',o['BillId'])] if o['BillId'] else []
     total=one(c,'SELECT * FROM dbo.vOrderTotals WHERE OrderId=?',oid)
     frozen=o['BillId'] is not None
@@ -79,8 +79,8 @@ def order(c, oid, user):
 
 def state(c, user):
     menu = [dict(id=i['MenuItemId'], name=i['Name'], unit=i['Unit'], category=LABELS[i['CategoryCode']],
-                 price=cents(i['Price']), tax=str(i['TaxRate']), active=bool(i['IsAvailable']))
-            for i in rows(c, "SELECT * FROM dbo.MenuItems WHERE RestaurantId=? AND CategoryCode IN ('VEG','BEVERAGES') ORDER BY CategoryCode,Name", user['RestaurantId'])]
+                 price=cents(i['Price']),half_price=cents(i['HalfPrice']) if i['HalfPrice'] is not None else None, tax=str(i['TaxRate']), active=bool(i['IsAvailable']))
+            for i in rows(c, "SELECT * FROM dbo.MenuItems WHERE RestaurantId=? AND CategoryCode IN ('VEG','EGG','BEVERAGES') ORDER BY CategoryCode,Name", user['RestaurantId'])]
     tables = one(c, 'SELECT COUNT(*) AS n FROM dbo.DiningTables WHERE RestaurantId=? AND IsActive=1', user['RestaurantId'])['n']
     ids = rows(c, "SELECT OrderId FROM dbo.Orders WHERE RestaurantId=? AND Status='OPEN'", user['RestaurantId'])
     all_orders=[order(c,r['OrderId'],user) for r in ids]
@@ -117,17 +117,21 @@ def mutate(c, user, p):
         name = str(p['name']).strip()
         cat = CATEGORIES[p['category']]
         price, tax = amount(p['price']), amount(p['tax'])
+        from kk.menu_sizes import half_price
+        half=half_price(p.get('half_price'),price)
         unit = str(p.get('unit', 'portion')).strip()
         if not name or len(name) > 100 or not unit or len(unit)>30 or tax > 100 or not isinstance(p.get('active', True), bool):
             raise ValueError('Check item name, availability and tax rate (0–100%).')
         if p.get('id'):
-            if not one(c, 'SELECT MenuItemId FROM dbo.MenuItems WHERE MenuItemId=? AND RestaurantId=?', int(p['id']), rid):
+            previous=one(c,'SELECT MenuItemId,HalfPrice FROM dbo.MenuItems WHERE MenuItemId=? AND RestaurantId=?',int(p['id']),rid)
+            if not previous:
                 raise ValueError('Menu item not found.')
-            c.execute('UPDATE dbo.MenuItems SET Name=?,CategoryCode=?,Unit=?,Price=?,TaxRate=?,IsAvailable=? WHERE MenuItemId=? AND RestaurantId=?',
-                      name, cat, unit, price, tax, p.get('active', True), int(p['id']), rid)
+            if 'half_price' not in p:half=half_price(previous.get('HalfPrice'),price)
+            c.execute('UPDATE dbo.MenuItems SET Name=?,CategoryCode=?,Unit=?,Price=?,TaxRate=?,IsAvailable=?,HalfPrice=? WHERE MenuItemId=? AND RestaurantId=?',
+                      name, cat, unit, price, tax, p.get('active', True),half, int(p['id']), rid)
         else:
-            c.execute('INSERT dbo.MenuItems(RestaurantId,Name,CategoryCode,Unit,Price,TaxRate,IsAvailable) VALUES(?,?,?,?,?,?,?)',
-                      rid, name, cat, unit, price, tax, p.get('active', True))
+            c.execute('INSERT dbo.MenuItems(RestaurantId,Name,CategoryCode,Unit,Price,TaxRate,IsAvailable,HalfPrice) VALUES(?,?,?,?,?,?,?,?)',
+                      rid, name, cat, unit, price, tax, p.get('active', True),half)
         audit(c, user, 'EDIT_MENU', 'MENU', detail={'name': name})
         return None
     if action == 'tables':
@@ -189,16 +193,18 @@ def mutate(c, user, p):
     if action == 'add':
         m = one(c, 'SELECT * FROM dbo.MenuItems WHERE MenuItemId=? AND RestaurantId=? AND IsAvailable=1', int(p['item']), rid)
         if not m or m['CategoryCode'] not in CATEGORIES.values():
-            raise ValueError('Item is unavailable. This cafe serves vegetarian items and beverages only.')
+            raise ValueError('Item is unavailable. This cafe serves vegetarian items, egg items and non-alcoholic beverages only.')
+        from kk.menu_sizes import resolve
+        sized=resolve(m,p.get('size'))
         line = one(c, '''SELECT OrderItemId,Quantity FROM dbo.OrderItems WHERE OrderId=? AND MenuItemId=?
-            AND RewardCouponId IS NULL AND UnitPrice=? AND TaxRate=? AND ItemName=? AND CategoryCode=? AND Unit=?''', oid, m['MenuItemId'], m['Price'], m['TaxRate'], m['Name'], m['CategoryCode'], m['Unit'])
+            AND RewardCouponId IS NULL AND SizeCode=? AND UnitPrice=? AND TaxRate=? AND ItemName=? AND CategoryCode=? AND Unit=?''', oid, m['MenuItemId'],sized['size'],sized['price'], m['TaxRate'], m['Name'], m['CategoryCode'],sized['unit'])
         if line:
             if line['Quantity'] >= 999:
                 raise ValueError('Maximum quantity is 999.')
             c.execute('UPDATE dbo.OrderItems SET Quantity=Quantity+1 WHERE OrderItemId=?', line['OrderItemId'])
         else:
-            c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,Unit,UnitPrice,TaxRate,Quantity)
-                VALUES(?,?,?,?,?,?,?,?,1)''', rid, oid, m['MenuItemId'], m['Name'], m['CategoryCode'], m['Unit'], m['Price'], m['TaxRate'])
+            c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,Unit,UnitPrice,TaxRate,Quantity,SizeCode)
+                VALUES(?,?,?,?,?,?,?,?,1,?)''', rid, oid, m['MenuItemId'], m['Name'], m['CategoryCode'],sized['unit'],sized['price'], m['TaxRate'],sized['size'])
     elif action == 'qty':
         line = one(c, 'SELECT * FROM dbo.OrderItems WHERE OrderItemId=? AND OrderId=?', int(p['line']), oid)
         if line and line['RewardCouponId'] is not None:

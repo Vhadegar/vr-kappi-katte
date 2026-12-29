@@ -21,28 +21,35 @@ def quote_cart(c, customer, p):
     raw = p.get('items')
     if not isinstance(raw, list) or not 1 <= len(raw) <= 20:
         raise ValueError('Choose between 1 and 20 menu items.')
+    from kk.menu_sizes import resolve
+    requested={}
+    for line in raw:
+        if not isinstance(line,dict):raise ValueError('Check the selected items.')
+        key=(positive_integer(line.get('id'),2147483647),str(line.get('size') or ''))
+        requested[key]=requested.get(key,0)+positive_integer(line.get('qty'),20)
+    if sum(requested.values())>50 or max(requested.values())>20:raise ValueError('Online orders allow up to 20 of each size and 50 items total.')
     quantities = {}
     for line in raw:
-        if not isinstance(line, dict):
-            raise ValueError('Check the selected items.')
-        mid, qty = positive_integer(line.get('id'), 2147483647), positive_integer(line.get('qty'), 20)
-        quantities[mid] = quantities.get(mid, 0)+qty
-    if sum(quantities.values()) > 50 or max(quantities.values()) > 20:
-        raise ValueError('Online orders allow up to 20 of each item and 50 items total.')
-    name = str(p.get('name', '')).strip()
-    note = str(p.get('note', '') or '').strip()
-    if not 2 <= len(name) <= 120 or len(note) > 250:
-        raise ValueError('Enter a pickup name (2–120 characters) and notes up to 250 characters.')
-    items, subtotal, tax = [], 0, 0
-    for mid, qty in sorted(quantities.items()):
-        m = one(c, "SELECT * FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND IsAvailable=1 AND CategoryCode IN ('VEG','BEVERAGES') AND Price>0", customer['RestaurantId'], mid)
-        if not m:
-            raise ValueError('An item is no longer available. Refresh the menu and review your cart.')
-        price = service.cents(m['Price'])
-        subtotal += price*qty
-        tax += int((Decimal(price*qty)*m['TaxRate']/100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
-        items.append(dict(id=mid, name=m['Name'], unit=m['Unit'], category=m['CategoryCode'],
-                          price=price, tax=str(m['TaxRate']), qty=qty))
+        if not isinstance(line, dict):raise ValueError('Check the selected items.')
+        mid,qty=positive_integer(line.get('id'),2147483647),positive_integer(line.get('qty'),20)
+        m=one(c,"SELECT * FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND IsAvailable=1 AND CategoryCode IN ('VEG','EGG','BEVERAGES') AND Price>0",customer['RestaurantId'],mid)
+        if not m:raise ValueError('An item is no longer available. Refresh the menu and review your cart.')
+        sized=resolve(m,line.get('size'))
+        key=(mid,sized['size'])
+        if key not in quantities:quantities[key]=dict(menu=m,sized=sized,qty=0)
+        quantities[key]['qty']+=qty
+    if sum(i['qty'] for i in quantities.values())>50 or any(i['qty']>20 for i in quantities.values()):
+        raise ValueError('Online orders allow up to 20 of each size and 50 items total.')
+    name=str(p.get('name','')).strip()
+    note=str(p.get('note','') or '').strip()
+    if not 2<=len(name)<=120 or len(note)>250:raise ValueError('Enter a pickup name (2–120 characters) and notes up to 250 characters.')
+    items,subtotal,tax=[],0,0
+    for (mid,code),entry in sorted(quantities.items()):
+        m,sized,qty=entry['menu'],entry['sized'],entry['qty']
+        price=service.cents(sized['price'])
+        subtotal+=price*qty
+        tax+=int((Decimal(price*qty)*m['TaxRate']/100).quantize(Decimal('1'),rounding=ROUND_HALF_UP))
+        items.append(dict(id=mid,name=m['Name'],unit=sized['unit'],size=code,category=m['CategoryCode'],price=price,tax=str(m['TaxRate']),qty=qty))
     packing = service.cents(service.amount(os.getenv('VR_ONLINE_PACKING_CHARGE', '0')))
     if packing > 100000:
         raise HTTPException(503, 'Online packing charge needs the cafe owner to review it.')
@@ -155,9 +162,9 @@ def import_capture(cid):
             c.execute('UPDATE dbo.Orders SET LoyaltyOfferId=? WHERE OrderId=?',(snap.get('stamp_offer') or {}).get('id'),oid)
             for item in snap['items']:
                 c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,
-                    Unit,UnitPrice,TaxRate,Quantity) VALUES(?,?,?,?,?,?,?,?,?)''', user['RestaurantId'], oid,
+                    Unit,UnitPrice,TaxRate,Quantity,SizeCode) VALUES(?,?,?,?,?,?,?,?,?,?)''', user['RestaurantId'], oid,
                     item['id'], item['name'], item['category'], item['unit'], Decimal(item['price'])/100,
-                    Decimal(item['tax']), item['qty'])
+                    Decimal(item['tax']), item['qty'],item.get('size','STANDARD'))
             receivables.save_customer(c, user, oid, {'customer_id': row['CustomerId'],
                 'customer_name': snap['name'], 'customer_phone': snap['phone']})
             o = service.order(c, oid, user)

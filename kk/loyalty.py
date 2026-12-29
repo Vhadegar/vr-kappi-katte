@@ -113,7 +113,7 @@ def save_offer(c, user, p):
     if v['ends'] < today(c):
         raise ValueError('A new offer cannot already be expired.')
     for mid in set(v['ids'] + ([v['item']] if v['item'] else [])):
-        item = one(c, "SELECT MenuItemId FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND CategoryCode IN ('VEG','BEVERAGES')", rid, mid)
+        item = one(c, "SELECT MenuItemId FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND CategoryCode IN ('VEG','EGG','BEVERAGES')", rid, mid)
         if not item:
             raise ValueError('Choose items from this cafe menu.')
     if v['code'] and one(c, 'SELECT OfferId FROM dbo.LoyaltyOffers WHERE RestaurantId=? AND Code=?', rid, v['code']):
@@ -146,7 +146,7 @@ def edit_offer(c,user,p):
     if old['has_activity'] and changed:
         raise ValueError('This offer already has stamps, coupons or selected orders. Edit its name/dates, or create a new scheme to change its target or reward.')
     for mid in set(v['ids']+([v['item']] if v['item'] else [])):
-        if not one(c,"SELECT MenuItemId FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND CategoryCode IN ('VEG','BEVERAGES')",rid,mid):
+        if not one(c,"SELECT MenuItemId FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND CategoryCode IN ('VEG','EGG','BEVERAGES')",rid,mid):
             raise ValueError('Choose items from this cafe menu.')
     if v['code'] and one(c,'SELECT OfferId FROM dbo.LoyaltyOffers WHERE RestaurantId=? AND Code=? AND OfferId<>?',rid,v['code'],oid):
         raise ValueError('Festival code already exists. Choose another code.')
@@ -282,12 +282,14 @@ def apply_coupon(c, user, oid, p):
             from kk.service import subscription
             if subscription(c, user)['Status'] not in {'ACTIVE', 'GRACE'}:
                 raise HTTPException(403, 'Renew the plan before adding a free item.')
-            item = one(c, "SELECT * FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND IsAvailable=1 AND CategoryCode IN ('VEG','BEVERAGES')", rid, coupon['RewardItemId'])
+            item = one(c, "SELECT * FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND IsAvailable=1 AND CategoryCode IN ('VEG','EGG','BEVERAGES')", rid, coupon['RewardItemId'])
             if not item:
                 raise ValueError('The reward item is unavailable. Ask the owner to enable it.')
+            from kk.menu_sizes import resolve
+            sized=resolve(item)
             c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,Unit,
-                UnitPrice,TaxRate,Quantity,RewardCouponId) VALUES(?,?,?,?,?,?,0,?,1,?)''', rid, oid,
-                item['MenuItemId'], item['Name'], item['CategoryCode'], item['Unit'], item['TaxRate'], coupon['CouponId'])
+                UnitPrice,TaxRate,Quantity,RewardCouponId,SizeCode) VALUES(?,?,?,?,?,?,0,?,1,?,?)''', rid, oid,
+                item['MenuItemId'], item['Name'], item['CategoryCode'],sized['unit'], item['TaxRate'], coupon['CouponId'],sized['size'])
         c.execute("UPDATE dbo.LoyaltyCoupons SET Status='RESERVED',ReservedOrderId=? WHERE CouponId=?", oid, coupon['CouponId'])
         refresh_reserved(c, user, oid)
         audit(c, user, 'APPLY_COUPON', 'ORDER', oid, {'coupon_id': coupon['CouponId']})

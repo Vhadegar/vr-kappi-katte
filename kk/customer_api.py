@@ -108,8 +108,8 @@ def customer_me(customer: GoogleCustomer):
 @router.get('/api/customer/menu')
 def customer_menu(customer: GoogleCustomer):
     with connect() as c:
-        menu = rows(c, "SELECT MenuItemId AS id,Name AS name,Unit AS unit,Price AS price,TaxRate AS tax,CategoryCode AS category FROM dbo.MenuItems WHERE RestaurantId=? AND IsAvailable=1 AND Price>0 AND CategoryCode IN ('VEG','BEVERAGES') ORDER BY CategoryCode,Name", customer['RestaurantId'])
-    return {'items': [dict(m, price=service.cents(m['price'])) for m in menu]}
+        menu = rows(c, "SELECT MenuItemId AS id,Name AS name,Unit AS unit,Price AS price,HalfPrice AS half_price,TaxRate AS tax,CategoryCode AS category FROM dbo.MenuItems WHERE RestaurantId=? AND IsAvailable=1 AND Price>0 AND CategoryCode IN ('VEG','EGG','BEVERAGES') ORDER BY CategoryCode,Name", customer['RestaurantId'])
+    return {'items': [dict(m, price=service.cents(m['price']),half_price=service.cents(m['half_price']) if m['half_price'] is not None else None) for m in menu]}
 
 
 @router.get('/api/customer/rewards')

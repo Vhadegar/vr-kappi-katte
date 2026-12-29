@@ -83,14 +83,14 @@ def stock_movement(c, user, item_id, q, kind, day, reason, expense_id=None, orde
 def consume_order(c, user, oid):
     """Called under the same restaurant/order transaction as kitchen send or settlement."""
     demand = defaultdict(Decimal)
-    lines = rows(c, 'SELECT OrderItemId,MenuItemId,Quantity,StockAccountedQuantity FROM dbo.OrderItems WHERE OrderId=?', oid)
+    lines = rows(c, 'SELECT OrderItemId,MenuItemId,Quantity,StockAccountedQuantity,SizeCode FROM dbo.OrderItems WHERE OrderId=?', oid)
     for line in lines:
         difference = line['Quantity'] - line['StockAccountedQuantity']
         if difference <= 0:
             continue
         ingredients = rows(c, 'SELECT StockItemId,Quantity FROM dbo.RecipeIngredients WHERE RestaurantId=? AND MenuItemId=?', user['RestaurantId'], line['MenuItemId'])
         for ingredient in ingredients:
-            demand[ingredient['StockItemId']] += ingredient['Quantity'] * difference
+            demand[ingredient['StockItemId']] += ingredient['Quantity'] * difference * (Decimal('0.5') if line.get('SizeCode')=='HALF' else 1)
     for item_id, required in demand.items():
         item = stock_item(c, user, item_id)
         available = balance(c, user['RestaurantId'], item_id)

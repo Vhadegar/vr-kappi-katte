@@ -46,7 +46,7 @@ test('counter history renders paid counter bills and their loyalty alongside mob
 test('linked customers can add items for staff review when Razorpay is disabled',()=>{
  const dom=nodes();
  const ctx={$:s=>dom.get(s),esc:v=>v,money:v=>'INR '+v,renderCart:()=>{},document:{querySelectorAll:()=>[]},cart:new Map(),me:{linked:true},settings:{counter_ordering_enabled:true,ordering_enabled:false},menu:[{id:1,name:'Coffee',unit:'Cup',category:'BEVERAGES',price:2500}]};
- vm.createContext(ctx);vm.runInContext(source.match(/function renderMenu[^\n]+/)[0],ctx);
+ vm.createContext(ctx);for(const name of ['cartKey','customerSizeControls'])vm.runInContext(source.split('\n').find(l=>l.startsWith('function '+name+'(')),ctx);vm.runInContext(source.match(/function renderMenu[^\n]+/)[0],ctx);
  ctx.renderMenu();const html=dom.get('#content').innerHTML;
  assert.match(html,/data-plus="1"[^>]*>\+/);
  assert.ok(!html.match(/data-plus="1"[^>]*disabled/));
@@ -56,7 +56,7 @@ test('linked customers can add items for staff review when Razorpay is disabled'
 
 test('ordering selector separates earning programmes from eligible customer redemption codes',()=>{
  const ctx={esc:v=>String(v??''),rewardText:()=> 'Free coffee',menu:[{id:3,price:2500}]};
- vm.createContext(ctx);vm.runInContext(source.match(/function customerOfferFields[^\n]+/)[0],ctx);
+ vm.createContext(ctx);vm.runInContext(source.match(/function menuPrice[^\n]+/)[0],ctx);vm.runInContext(source.match(/function customerOfferFields[^\n]+/)[0],ctx);
  const html=ctx.customerOfferFields({today:'2026-12-29',offers:[{id:1,kind:'STAMPS',name:'Five coffees',target:5,item_ids:[3]},{id:2,kind:'STAMPS',name:'Other item scheme',target:10,item_ids:[9]},{id:4,kind:'FESTIVAL',name:'Festival',code:'FEST',minimum_spend:0}],coupons:[{offer_id:7,code:'OWN-COUPON',name:'Own earned reward',status:'AVAILABLE',expires_on:'2027-01-01',minimum_spend:0},{offer_id:8,code:'USED',status:'REDEEMED',expires_on:'2027-01-01',minimum_spend:0},{offer_id:9,code:'TOO-EXPENSIVE',status:'AVAILABLE',expires_on:'2027-01-01',minimum_spend:100}]},[{id:3,qty:1}]);
  assert.ok(html.includes('Five coffees · Buy 5'));
  assert.ok(html.includes('OWN-COUPON'));
@@ -66,4 +66,15 @@ test('ordering selector separates earning programmes from eligible customer rede
  assert.ok(!html.includes('TOO-EXPENSIVE'));
  assert.ok(html.includes('name="stamp_offer_id"'));
  assert.ok(html.includes('name="coupon_code"'));
+});
+
+
+test('Full and Half Tea remain separate cart lines with their own prices',()=>{
+ const ctx={cart:new Map([['1:FULL',1],['1:HALF',2]]),menu:[{id:1,price:1000,half_price:600}],esc:v=>v,money:v=>String(v),settings:{counter_ordering_enabled:true},me:{linked:true}};
+ vm.createContext(ctx);for(const name of ['cartKey','cartItems','menuPrice','customerSizeControls'])vm.runInContext(source.split('\n').find(l=>l.startsWith('function '+name+'(')),ctx);
+ const rows=JSON.parse(JSON.stringify(ctx.cartItems()));
+ assert.deepEqual(rows,[{id:1,size:'FULL',qty:1},{id:1,size:'HALF',qty:2}]);
+ assert.equal(ctx.menuPrice(ctx.menu[0],'HALF'),600);
+ assert.match(ctx.customerSizeControls(ctx.menu[0],'HALF',600),/Half · 600/);
+ assert.match(ctx.customerSizeControls(ctx.menu[0],'FULL',1000),/Full · 1000/);
 });

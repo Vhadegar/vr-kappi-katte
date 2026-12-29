@@ -8,6 +8,8 @@ Owners can edit or archive offers; customer rewards use revealed/masked coffee s
 
 Customers and staff can select stamp programmes and available redemption codes during ordering. Setup migration 26 saves the earning selection on the order; coupon mobile requests are verified and paid at the counter. **Check order stamps** explains existing finalised bills without changing them.
 
+Full/Half prices can be configured under one item. The supplied cafe-menu preview includes Tea Full ₹10/Half ₹6, single-size Filter Coffee, Egg Maggi, Corn Cheese Maggi and confirmed combos. Run setup migration 28, then Menu manager → Load cafe menu list to review/import.
+
 ## Features
 
 - Add/edit menu items, serving units, prices, tax rates and availability; Excel menu import with preview.

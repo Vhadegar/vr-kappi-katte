@@ -1,0 +1,236 @@
+[
+  {
+    "name": "Tea",
+    "category": "Beverages",
+    "unit": "cup",
+    "price": "10",
+    "tax": "0",
+    "available": "Yes",
+    "half_price": "6",
+    "aliases": []
+  },
+  {
+    "name": "Instant Coffee",
+    "category": "Beverages",
+    "unit": "cup",
+    "price": "20",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Filter Coffee",
+    "category": "Beverages",
+    "unit": "cup",
+    "price": "25",
+    "tax": "0",
+    "available": "Yes",
+    "half_price": null
+  },
+  {
+    "name": "Cold Coffee",
+    "category": "Beverages",
+    "unit": "glass",
+    "price": "50",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Iced Latte",
+    "category": "Beverages",
+    "unit": "glass",
+    "price": "50",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Coffee Beer (Non-Alcoholic)",
+    "category": "Beverages",
+    "unit": "glass",
+    "price": "50",
+    "tax": "0",
+    "available": "Yes",
+    "aliases": [
+      "Coffee Beer"
+    ]
+  },
+  {
+    "name": "Lemon Tea",
+    "category": "Beverages",
+    "unit": "cup",
+    "price": "15",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Iced Lemon Tea",
+    "category": "Beverages",
+    "unit": "glass",
+    "price": "25",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Black Coffee",
+    "category": "Beverages",
+    "unit": "cup",
+    "price": "20",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Lemon Chilli Vodka (Non-Alcoholic)",
+    "category": "Beverages",
+    "unit": "glass",
+    "price": "50",
+    "tax": "0",
+    "available": "Yes",
+    "aliases": [
+      "Lemon Chilli Vodka",
+      "Chilli Vodka"
+    ]
+  },
+  {
+    "name": "Lemon Soda",
+    "category": "Beverages",
+    "unit": "glass",
+    "price": "25",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Flavoured Coffee",
+    "category": "Beverages",
+    "unit": "cup",
+    "price": "30",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Bun Maska",
+    "category": "Veg",
+    "unit": "piece",
+    "price": "25",
+    "tax": "0",
+    "available": "Yes",
+    "aliases": [
+      "Mask Bun",
+      "Maska Bun"
+    ]
+  },
+  {
+    "name": "Jam Bun",
+    "category": "Veg",
+    "unit": "piece",
+    "price": "20",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Badam Bun Maska",
+    "category": "Veg",
+    "unit": "piece",
+    "price": "40",
+    "tax": "0",
+    "available": "Yes",
+    "aliases": [
+      "Badam Milk Bun",
+      "Badam Mask Bun"
+    ]
+  },
+  {
+    "name": "Gulkand Bun",
+    "category": "Veg",
+    "unit": "piece",
+    "price": "30",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Maggi",
+    "category": "Veg",
+    "unit": "plate",
+    "price": "30",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Veg Maggi",
+    "category": "Veg",
+    "unit": "plate",
+    "price": "40",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Egg Maggi",
+    "category": "Egg",
+    "unit": "plate",
+    "price": "45",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Cheese Maggi",
+    "category": "Veg",
+    "unit": "plate",
+    "price": "50",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Corn Cheese Maggi",
+    "category": "Veg",
+    "unit": "plate",
+    "price": "60",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Bun Maska + Coffee",
+    "category": "Veg",
+    "unit": "combo",
+    "price": "40",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Bun Maska + Tea",
+    "category": "Veg",
+    "unit": "combo",
+    "price": "35",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Maggi + Cold Coffee",
+    "category": "Veg",
+    "unit": "combo",
+    "price": "75",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Nutella Bun Maska",
+    "category": "Veg",
+    "unit": "piece",
+    "price": "40",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Peanut Butter Bun Maska",
+    "category": "Veg",
+    "unit": "piece",
+    "price": "40",
+    "tax": "0",
+    "available": "Yes"
+  },
+  {
+    "name": "Maggi + Coffee",
+    "category": "Veg",
+    "unit": "combo",
+    "price": "50",
+    "tax": "0",
+    "available": "Yes"
+  }
+]
