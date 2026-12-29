@@ -50,10 +50,12 @@ def order(c, oid, user):
           (SELECT COUNT_BIG(*) FROM dbo.Orders n WHERE n.RestaurantId=o.RestaurantId AND n.Status='OPEN' AND n.OrderId<=o.OrderId)
         END) AS DisplayNumber,t.TableNumber,b.BillId,b.BillNumber,b.Subtotal AS FinalSubtotal,
         b.PackingCharge AS FinalPacking,b.Discount AS FinalDiscount,b.TaxTotal AS FinalTax,b.GrandTotal AS FinalTotal,
+        lf.Name AS LoyaltyOfferName,lf.Target AS LoyaltyOfferTarget,
         CONVERT(date,DATEADD(minute,330,o.OpenedAt)) AS OpenedOn,
         DATEDIFF(day,DATEADD(minute,330,o.OpenedAt),DATEADD(minute,330,SYSUTCDATETIME())) AS AgeDays
         FROM dbo.Orders o LEFT JOIN dbo.DiningTables t ON t.TableId=o.TableId
-        LEFT JOIN dbo.Bills b ON b.OrderId=o.OrderId WHERE o.OrderId=? AND o.RestaurantId=?""",oid,user['RestaurantId'])
+        LEFT JOIN dbo.Bills b ON b.OrderId=o.OrderId
+        LEFT JOIN dbo.LoyaltyOffers lf ON lf.OfferId=o.LoyaltyOfferId AND lf.RestaurantId=o.RestaurantId WHERE o.OrderId=? AND o.RestaurantId=?""",oid,user['RestaurantId'])
     if not o:raise ValueError('Order not found.')
     lines=[dict(menu_item_id=i['MenuItemId'],id=i['OrderItemId'],name=i['ItemName'],unit=i['Unit'],category=LABELS[i['CategoryCode']],reward_coupon_id=i['RewardCouponId'],price=cents(i['UnitPrice']),tax=str(i['TaxRate']),qty=i['Quantity'],sent=i['SentQuantity']) for i in rows(c,'SELECT * FROM dbo.OrderItems WHERE OrderId=? ORDER BY OrderItemId',oid)]
     receipts=[dict(id=r['PaymentId'],amount=cents(r['Amount']),method=r['Method'],received_on=r['ReceivedOn'].isoformat(),recorded_at=iso(r['PaidAt']),reference=r['Reference']) for r in rows(c,'SELECT * FROM dbo.Payments WHERE BillId=? ORDER BY PaymentId',o['BillId'])] if o['BillId'] else []
@@ -65,7 +67,7 @@ def order(c, oid, user):
     from kk.loyalty import coupon_view, bill_rewards
     earned,coupons=bill_rewards(c,user['RestaurantId'],oid)
     from kk.customer_auth import portal_url
-    return dict(loyalty_offer_id=o['LoyaltyOfferId'],service_mode=o['ServiceMode'],portal_url=portal_url(),order_number=o['DisplayNumber'],loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
+    return dict(loyalty_offer=({'id':o['LoyaltyOfferId'],'name':o['LoyaltyOfferName'],'target':o['LoyaltyOfferTarget']} if o['LoyaltyOfferId'] else None),loyalty_offer_id=o['LoyaltyOfferId'],service_mode=o['ServiceMode'],portal_url=portal_url(),order_number=o['DisplayNumber'],loyalty_earned=earned,earned_coupons=coupons,coupon=coupon_view(c,user['RestaurantId'],oid),order_type=o['OrderType'],packing_charge=cents(o['FinalPacking'] if frozen else o['PackingCharge']),id=oid,table_no=o['TableNumber'],status=o['Status'].lower(),created=iso(o['OpenedAt']),closed=iso(o['ClosedAt']),
         note=o['CancellationReason'] or o['Note'] or '',revision=bytes(o['Version']).hex(),lines=lines,
         customer_id=o['CustomerId'],customer_name=o['CustomerName'],customer_phone=o['CustomerPhone'],customer_note=o['CustomerNote'],
         opened_on=o['OpenedOn'].isoformat(),age_days=o['AgeDays'],due_on=o['DueOn'].isoformat() if o['DueOn'] else None,
