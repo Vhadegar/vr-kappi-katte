@@ -1,0 +1,6 @@
+'use strict';
+function stampCard(progress){
+ const target=Math.max(1,Math.floor(Number(progress.target)||1)),earned=Math.max(0,Math.min(target,Math.floor(Number(progress.count)||0))),shown=Math.min(target,50);
+ const cup='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 18h23v12a10 10 0 0 1-10 10h-3a10 10 0 0 1-10-10V18Zm23 3h3a6 6 0 0 1 0 12h-3M8 42h30M17 6c-5 5 5 5 0 10M25 4c-5 5 5 5 0 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+ return `<div class="coffee-stamp-card" role="group" aria-label="${earned} of ${target} paid items earned">${Array.from({length:shown},(_,i)=>`<div class="coffee-stamp ${i<earned?'revealed':'masked'}" aria-label="Item ${i+1}: ${i<earned?'earned':'not earned yet'}">${i<earned?cup:'<span class="stamp-mask" aria-hidden="true">?</span>'}<small>${i<earned?'Earned':'Locked'} · ${i+1}</small></div>`).join('')}</div>${target>shown?`<p class="fine">Showing ${shown} of ${target} spaces. ${earned} earned in this card.</p>`:''}<p class="stamp-explanation">Buy ${target} qualifying paid items to earn your reward. Each paid item reveals one space automatically. Masked spaces unlock after payment; scratching or tapping cannot add stamps.</p>`;
+}

@@ -4,6 +4,8 @@ Walk-in and takeaway orders use counter billing without tables. Linked customers
 
 Independent cafe edition built from the local KK Dhaba application. Python/FastAPI and SQL Server with Windows Authentication; a browser counter for desktop and mobile.
 
+Owners can edit or archive offers; customer rewards use revealed/masked coffee stamp cards. Update setup applies SQL migration 24. Used offer earning terms remain fixed to preserve existing progress.
+
 ## Features
 
 - Add/edit menu items, serving units, prices, tax rates and availability; Excel menu import with preview.

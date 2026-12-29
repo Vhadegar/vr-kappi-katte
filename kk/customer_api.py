@@ -287,3 +287,13 @@ def submit_counter_order(payload: dict,customer: Customer):
 @router.post('/api/customer-order-requests/{rid}/review')
 def review_counter_order(rid: str,payload: dict,user: Staff):
     with connect() as c:return customer_orders.review(c,user,rid,payload)
+
+
+@router.get('/stamp-card.js')
+def stamp_card_script():
+    return FileResponse(ROOT/'static'/'stamp-card.js',media_type='text/javascript')
+
+
+@router.get('/stamp-card.css')
+def stamp_card_style():
+    return FileResponse(ROOT/'static'/'stamp-card.css',media_type='text/css')
