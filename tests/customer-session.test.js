@@ -53,3 +53,17 @@ test('linked customers can add items for staff review when Razorpay is disabled'
  assert.ok(html.includes('pay at the counter'));
  assert.ok(!html.includes('Online payment is not available'));
 });
+
+test('ordering selector separates earning programmes from eligible customer redemption codes',()=>{
+ const ctx={esc:v=>String(v??''),rewardText:()=> 'Free coffee',menu:[{id:3,price:2500}]};
+ vm.createContext(ctx);vm.runInContext(source.match(/function customerOfferFields[^\n]+/)[0],ctx);
+ const html=ctx.customerOfferFields({today:'2026-12-29',offers:[{id:1,kind:'STAMPS',name:'Five coffees',target:5,item_ids:[3]},{id:2,kind:'STAMPS',name:'Other item scheme',target:10,item_ids:[9]},{id:4,kind:'FESTIVAL',name:'Festival',code:'FEST',minimum_spend:0}],coupons:[{offer_id:7,code:'OWN-COUPON',name:'Own earned reward',status:'AVAILABLE',expires_on:'2027-01-01',minimum_spend:0},{offer_id:8,code:'USED',status:'REDEEMED',expires_on:'2027-01-01',minimum_spend:0},{offer_id:9,code:'TOO-EXPENSIVE',status:'AVAILABLE',expires_on:'2027-01-01',minimum_spend:100}]},[{id:3,qty:1}]);
+ assert.ok(html.includes('Five coffees · Buy 5'));
+ assert.ok(html.includes('OWN-COUPON'));
+ assert.ok(html.includes('FEST'));
+ assert.ok(!html.includes('Other item scheme'));
+ assert.ok(!html.includes('USED'));
+ assert.ok(!html.includes('TOO-EXPENSIVE'));
+ assert.ok(html.includes('name="stamp_offer_id"'));
+ assert.ok(html.includes('name="coupon_code"'));
+});

@@ -7,7 +7,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from kk import customer_auth, providers, service, receivables
+from kk import customer_auth, providers, service, receivables, order_offers
 from kk.db import connect, one, rows
 from kk.finance import begin_request
 from kk.loyalty import positive_integer
@@ -85,7 +85,8 @@ def get_checkout(c, cid, customer=None):
 def create_checkout(customer, p):
     customer_auth.require_portal(ordering=True)
     request_id = checkout_id(p.get('request_id'))
-    payload = dict(items=p.get('items'), name=p.get('name'), note=p.get('note', ''))
+    payload = dict(items=p.get('items'), name=p.get('name'), note=p.get('note', ''),stamp_offer_id=p.get('stamp_offer_id'))
+    if p.get('coupon_code'):raise ValueError('Send this coupon order to staff for counter payment; online coupon payment is not supported yet.')
     digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     with connect() as c:
         service.lock_restaurant(c, customer)
@@ -103,6 +104,7 @@ def create_checkout(customer, p):
         if count >= 10:
             raise HTTPException(429, 'Too many checkout attempts. Resume an existing checkout or try later.')
         snapshot, cid = quote_cart(c, customer, p), str(uuid4())
+        snapshot['stamp_offer']=order_offers.validate_selection(c,customer,p.get('stamp_offer_id'),{i['id'] for i in snapshot['items']})
         # Gateway order is only exposed after this SQL transaction commits. An orphaned
         # provider order after a timeout cannot charge the customer by itself.
         gateway = providers.razorpay('orders', 'POST', dict(amount=snapshot['total'], currency='INR',
@@ -150,6 +152,7 @@ def import_capture(cid):
             oid = one(c, '''INSERT dbo.Orders(RestaurantId,TableId,OpenedBy,OrderType,PackingCharge,Note,OpenedAt)
                 OUTPUT INSERTED.OrderId VALUES(?,NULL,?,'PARCEL',?,?,?)''', user['RestaurantId'], user['UserId'],
                 Decimal(snap['packing'])/100, 'Online pickup. '+snap['note'],row['CreatedAt'])['OrderId']
+            c.execute('UPDATE dbo.Orders SET LoyaltyOfferId=? WHERE OrderId=?',(snap.get('stamp_offer') or {}).get('id'),oid)
             for item in snap['items']:
                 c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,
                     Unit,UnitPrice,TaxRate,Quantity) VALUES(?,?,?,?,?,?,?,?,?)''', user['RestaurantId'], oid,

@@ -297,3 +297,8 @@ def stamp_card_script():
 @router.get('/stamp-card.css')
 def stamp_card_style():
     return FileResponse(ROOT/'static'/'stamp-card.css',media_type='text/css')
+
+
+@router.get('/api/customer/order-offers')
+def customer_order_offers(customer: Customer):
+    return customer_rewards(customer)

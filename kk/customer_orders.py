@@ -4,7 +4,7 @@ import json
 from decimal import Decimal
 from uuid import UUID, uuid4
 from fastapi import HTTPException
-from kk import customer_auth, online_orders, service
+from kk import customer_auth, online_orders, service, order_offers, loyalty
 from kk.db import connect, one, rows
 
 
@@ -18,7 +18,7 @@ def submit(customer, p):
     customer_auth.require_portal()
     mode = service_mode(p.get('service_mode'))
     key = str(UUID(str(p.get('request_id'))))
-    payload = {k:p.get(k) for k in ('items','name','note','service_mode')}
+    payload = {k:p.get(k) for k in ('items','name','note','service_mode','stamp_offer_id','coupon_code')}
     digest = hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
     with connect() as c:
         service.lock_restaurant(c,customer)
@@ -35,6 +35,8 @@ def submit(customer, p):
             snap['packing']=0
             snap['total']=snap['subtotal']+snap['tax']
         snap['service_mode']=mode
+        snap['stamp_offer']=order_offers.validate_selection(c,customer,p.get('stamp_offer_id'),{i['id'] for i in snap['items']})
+        snap['coupon_code']=order_offers.validate_coupon_request(c,customer,p.get('coupon_code'),snap['subtotal'])
         rid=str(uuid4())
         c.execute('INSERT dbo.CustomerOrderRequests(RequestId,RestaurantId,CustomerId,ClientRequestId,PayloadHash,Snapshot) VALUES(?,?,?,?,?,?)',rid,customer['RestaurantId'],customer['CustomerId'],key,digest,json.dumps(snap,ensure_ascii=False))
         return {'ok':True,'id':rid}
@@ -44,7 +46,7 @@ def request_view(row):
     snap=json.loads(row['Snapshot'])
     return dict(id=str(row['RequestId']),status=row['Status'],reason=row['Reason'],created_at=service.iso(row['CreatedAt']),
         name=snap['name'],note=snap['note'],items=snap['items'],amount=snap['total'],service_mode=snap['service_mode'],
-        order_id=row['OrderId'],revision=bytes(row['Version']).hex())
+        stamp_offer=snap.get('stamp_offer'),coupon_code=snap.get('coupon_code',''),order_id=row['OrderId'],revision=bytes(row['Version']).hex())
 
 
 def requests(c,user,customer=False):
@@ -79,10 +81,15 @@ def review(c,user,rid,p):
         bill=service.mutate(c,user,dict(action='new_parcel',request_id=str(row['RequestId']),service_mode=snap['service_mode'],
             customer_id=row['CustomerId'],customer_name=customer['Name'],customer_phone=customer['Phone']))['bill']
         oid=bill['id']
+        selected=order_offers.validate_selection(c,user,(snap.get('stamp_offer') or {}).get('id'),{i['id'] for i in fresh['items']})
+        c.execute('UPDATE dbo.Orders SET LoyaltyOfferId=? WHERE OrderId=?',selected['id'] if selected else None,oid)
         for item in fresh['items']:
             c.execute('''INSERT dbo.OrderItems(RestaurantId,OrderId,MenuItemId,ItemName,CategoryCode,Unit,UnitPrice,TaxRate,Quantity)
                 VALUES(?,?,?,?,?,?,?,?,?)''',user['RestaurantId'],oid,item['id'],item['name'],item['category'],item['unit'],Decimal(item['price'])/100,Decimal(item['tax']),item['qty'])
         c.execute('UPDATE dbo.Orders SET PackingCharge=?,Note=? WHERE OrderId=?',Decimal(fresh['packing'])/100,snap['note'],oid)
+        if snap.get('coupon_code'):
+            current=service.order(c,oid,user)
+            loyalty.apply_coupon(c,user,oid,dict(code=snap['coupon_code'],revision=current['revision'],request_id=str(uuid4())))
     c.execute('UPDATE dbo.CustomerOrderRequests SET Status=?,OrderId=?,Reason=?,ReviewedBy=?,ReviewedAt=SYSUTCDATETIME() WHERE RequestId=?',decision,oid,reason,user['UserId'],str(row['RequestId']))
     service.audit(c,user,'REVIEW_CUSTOMER_ORDER','ORDER',oid,dict(request_id=rid,decision=decision,reason=reason))
     return {'ok':True,'order_id':oid}

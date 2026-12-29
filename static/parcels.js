@@ -22,6 +22,7 @@ function renderParcels(){
  $('#content .order-head h2').textContent=o?(o.service_mode==='WALK_IN'?'Walk-in · ':'Takeaway · ')+orderLabel(o):'New order';
  if(!o){$('#content .order-head small').textContent='Choose New order to begin';document.querySelectorAll('[data-item]').forEach(b=>b.disabled=true);return}
  $('#content .order-head small').textContent='Draft number · confirmed when the bill is finalised';
+ $('#loyalty').textContent='Choose customer offers / coupons';
  $('#pendingBill').textContent='Partial payment / pending bill';
  $('#move').hidden=true;
  if(o.service_mode==='WALK_IN')return;

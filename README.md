@@ -6,6 +6,8 @@ Independent cafe edition built from the local KK Dhaba application. Python/FastA
 
 Owners can edit or archive offers; customer rewards use revealed/masked coffee stamp cards. Update setup applies SQL migration 24. Used offer earning terms remain fixed to preserve existing progress.
 
+Customers and staff can select stamp programmes and available redemption codes during ordering. Setup migration 26 saves the earning selection on the order; coupon mobile requests are verified and paid at the counter. **Check order stamps** explains existing finalised bills without changing them.
+
 ## Features
 
 - Add/edit menu items, serving units, prices, tax rates and availability; Excel menu import with preview.

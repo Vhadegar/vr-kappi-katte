@@ -365,4 +365,18 @@ def apply_loyalty_sync(payload: dict,user: User):
 
 @app.get('/api/build')
 def build_info():
-    return {'release':'loyalty-sync-2026-12-v1','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync']}
+    return {'release':'order-offers-2026-12-v2','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync','order-offer-selection','order-stamp-diagnostics']}
+
+
+@app.post('/api/orders/{oid}/stamp-offer')
+def select_stamp_offer(oid: int,payload: dict,user: User):
+    from kk import order_offers
+    with connect() as c:
+        bill=order_offers.select(c,user,oid,payload)
+        return {'bill':bill,'state':service.state(c,user)}
+
+
+@app.get('/api/loyalty/order-status')
+def order_loyalty_status(user: User,number: int):
+    from kk import order_offers
+    with connect() as c:return order_offers.diagnose(c,user,number)

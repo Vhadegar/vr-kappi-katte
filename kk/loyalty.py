@@ -80,7 +80,11 @@ def offer_list(c, user):
         ValidDays AS valid_days,IsEnabled AS enabled,CreatedAt AS created_at,
         CONVERT(varchar(18),Version,1) AS revision,
         CASE WHEN EXISTS(SELECT 1 FROM dbo.LoyaltyEarnings e WHERE e.OfferId=LoyaltyOffers.OfferId)
-          OR EXISTS(SELECT 1 FROM dbo.LoyaltyCoupons q WHERE q.OfferId=LoyaltyOffers.OfferId) THEN 1 ELSE 0 END AS has_activity
+          OR EXISTS(SELECT 1 FROM dbo.LoyaltyCoupons q WHERE q.OfferId=LoyaltyOffers.OfferId)
+          OR EXISTS(SELECT 1 FROM dbo.Orders o WHERE o.LoyaltyOfferId=LoyaltyOffers.OfferId)
+          OR EXISTS(SELECT 1 FROM dbo.CustomerOrderRequests r WHERE r.Status='SUBMITTED' AND r.RestaurantId=LoyaltyOffers.RestaurantId AND TRY_CONVERT(int,JSON_VALUE(r.Snapshot,'$.stamp_offer.id'))=LoyaltyOffers.OfferId)
+          OR EXISTS(SELECT 1 FROM dbo.OnlineCheckouts x WHERE x.RestaurantId=LoyaltyOffers.RestaurantId AND TRY_CONVERT(int,JSON_VALUE(x.Snapshot,'$.stamp_offer.id'))=LoyaltyOffers.OfferId)
+          THEN 1 ELSE 0 END AS has_activity
         FROM dbo.LoyaltyOffers WHERE RestaurantId=? AND IsDeleted=0 ORDER BY OfferId DESC''', user['RestaurantId'])
     items = rows(c, 'SELECT OfferId,MenuItemId FROM dbo.LoyaltyOfferItems WHERE RestaurantId=?', user['RestaurantId'])
     for offer in offers:
@@ -140,7 +144,7 @@ def edit_offer(c,user,p):
         or v['item']!=old['reward_item_id'] or v['value']!=Decimal(str(old['reward_value']))
         or v['minimum']!=Decimal(str(old['minimum_spend'])) or v['valid_days']!=old['valid_days'] or v['code']!=old['code'])
     if old['has_activity'] and changed:
-        raise ValueError('This offer already has stamps or coupons. Edit its name/dates, or create a new scheme to change its target or reward.')
+        raise ValueError('This offer already has stamps, coupons or selected orders. Edit its name/dates, or create a new scheme to change its target or reward.')
     for mid in set(v['ids']+([v['item']] if v['item'] else [])):
         if not one(c,"SELECT MenuItemId FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND CategoryCode IN ('VEG','BEVERAGES')",rid,mid):
             raise ValueError('Choose items from this cafe menu.')
@@ -182,7 +186,7 @@ def customer_book(c, user, phone):
             progress.append(dict(offer_id=offer['id'], name=offer['name'], count=int(earned) % offer['target'],
                                  target=offer['target'], total=int(earned), ends_on=offer['ends_on'],
                                  enabled=offer['enabled'], starts_on=offer['starts_on'], active=bool(offer['enabled'] and offer['starts_on'] <= data['today'] <= offer['ends_on'])))
-        coupons = rows(c, '''SELECT CouponId AS id,Code AS code,Name AS name,RewardKind AS reward_kind,
+        coupons = rows(c, '''SELECT CouponId AS id,OfferId AS offer_id,Code AS code,Name AS name,RewardKind AS reward_kind,
             RewardItemId AS reward_item_id,RewardValue AS reward_value,MinimumSpend AS minimum_spend,
             ExpiresOn AS expires_on,Status AS status,ReservedOrderId AS reserved_order_id,
             RedeemedOrderId AS redeemed_order_id FROM dbo.LoyaltyCoupons
@@ -194,7 +198,7 @@ def customer_book(c, user, phone):
         history = rows(c, '''SELECT TOP(50) o.SuccessfulNumber AS order_number,e.OrderId AS order_id,e.Quantity AS quantity,e.EarnedAt AS earned_at,
             f.Name AS name FROM dbo.LoyaltyEarnings e JOIN dbo.LoyaltyOffers f ON f.OfferId=e.OfferId JOIN dbo.Orders o ON o.OrderId=e.OrderId
             WHERE e.RestaurantId=? AND e.CustomerId=? ORDER BY e.EarnedAt DESC,e.OrderId DESC''', user['RestaurantId'], customer['id'])
-    return dict(customer=customer, progress=progress, coupons=coupons, history=history, today=data['today'],
+    return dict(programmes=[f for f in data['offers'] if f['kind']=='STAMPS'],customer=customer, progress=progress, coupons=coupons, history=history, today=data['today'],
                 festivals=[o for o in data['offers'] if o['kind'] == 'FESTIVAL' and o['enabled'] and o['starts_on'] <= data['today'] <= o['ends_on']])
 
 
@@ -293,14 +297,14 @@ def apply_coupon(c, user, oid, p):
 
 def earn_paid_order(c, user, oid):
     """Called only within settlement transaction. Unique offer/order prevents repeat stamps."""
-    o = one(c, "SELECT CustomerId,CustomerPhone,OpenedAt,Status FROM dbo.Orders WHERE RestaurantId=? AND OrderId=?", user['RestaurantId'], oid)
+    o = one(c, "SELECT CustomerId,CustomerPhone,OpenedAt,Status,LoyaltyOfferId FROM dbo.Orders WHERE RestaurantId=? AND OrderId=?", user['RestaurantId'], oid)
     if o['Status'] != 'PAID' or not o['CustomerId'] or not o['CustomerPhone']:
         return
     bill = one(c, 'SELECT Subtotal,Discount FROM dbo.Bills WHERE RestaurantId=? AND OrderId=?', user['RestaurantId'], oid)
     if not bill or bill['Subtotal'] <= bill['Discount']:
         return  # Free/fully discounted item subtotals never earn stamps.
     day = today(c)
-    for offer in rows(c, "SELECT * FROM dbo.LoyaltyOffers WHERE RestaurantId=? AND Kind='STAMPS' AND IsDeleted=0 AND IsEnabled=1 AND StartsOn<=? AND EndsOn>=? AND CreatedAt<=?", user['RestaurantId'], day, day, o['OpenedAt']):
+    for offer in rows(c, "SELECT * FROM dbo.LoyaltyOffers WHERE RestaurantId=? AND Kind='STAMPS' AND IsDeleted=0 AND IsEnabled=1 AND StartsOn<=? AND EndsOn>=? AND (CreatedAt<=? OR OfferId=?) AND (? IS NULL OR OfferId=?)", user['RestaurantId'], day, day, o['OpenedAt'],o.get('LoyaltyOfferId'),o.get('LoyaltyOfferId'),o.get('LoyaltyOfferId')):
         if one(c, 'SELECT OrderId FROM dbo.LoyaltyEarnings WHERE OfferId=? AND OrderId=?', offer['OfferId'], oid):
             continue
         count = one(c, '''SELECT COALESCE(SUM(i.Quantity),0) AS n FROM dbo.OrderItems i
