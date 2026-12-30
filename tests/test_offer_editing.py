@@ -32,10 +32,11 @@ def test_used_offer_target_cannot_rewrite_customer_rewards(monkeypatch):
     assert not writes
 
 
-def test_used_offer_can_extend_dates_without_touching_stamps_or_coupons(monkeypatch):
+def test_used_offer_date_edit_caps_only_unused_coupon_expiry_without_touching_stamps(monkeypatch):
     c,writes=setup_edit(monkeypatch,True)
     loyalty.edit_offer(c,{'RestaurantId':1},offer_payload(action='edit',id=7,revision='rev1',ends_on='2027-12-31'))
-    assert len(writes)==1 and writes[0][1][2]==date(2027,12,31)
+    assert len(writes)==2 and writes[0][1][2]==date(2027,12,31)
+    assert "Status IN('AVAILABLE','RESERVED')" in writes[1][0]
     assert 'UPDATE dbo.LoyaltyOffers' in writes[0][0]
 
 
@@ -58,3 +59,14 @@ def test_staff_cannot_edit_or_delete_offers(action):
     with pytest.raises(HTTPException) as e:
         loyalty.save_offer(None,{'RoleCode':'STAFF'},dict(action=action))
     assert e.value.status_code==403
+
+
+def test_confirmed_used_terms_create_new_version_without_rewriting_earnings(monkeypatch):
+    c,writes=setup_edit(monkeypatch,True)
+    created=[]
+    monkeypatch.setattr(loyalty,'save_offer',lambda c,user,p:created.append(p) or {'offers':[{'id':7},{'id':8}]})
+    result=loyalty.edit_offer(c,{'RestaurantId':1},offer_payload(action='edit',id=7,revision='rev1',target=5,confirm_revision=True))
+    assert created[0]['target']==5 and created[0]['action']=='create'
+    assert 'id' not in created[0]
+    assert result['revision_created']=={'previous_offer_id':7,'new_offer_id':8}
+    assert len(writes)==1 and 'SET IsEnabled=0' in writes[0][0]

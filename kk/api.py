@@ -365,7 +365,7 @@ def apply_loyalty_sync(payload: dict,user: User):
 
 @app.get('/api/build')
 def build_info():
-    return {'release':'menu-sizes-2026-12-v3','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync','order-offer-selection','order-stamp-diagnostics']}
+    return {'release':'customer-loyalty-fixes-v4','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync','order-offer-selection','order-stamp-diagnostics']}
 
 
 @app.post('/api/orders/{oid}/stamp-offer')

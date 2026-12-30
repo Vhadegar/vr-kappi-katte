@@ -13,9 +13,11 @@ from kk.finance import begin_request, consume_order, today
 
 def customers(c,user,query=''):
     query=str(query).strip()[:120]
+    phone_query=re.sub(r'[\s()+.\-]','',query)
+    if len(phone_query)==12 and phone_query.startswith('91'):phone_query=phone_query[2:]
     return rows(c,'''SELECT TOP(50) CustomerId AS id,Name AS name,Phone AS phone,Note AS note
         FROM dbo.Customers WHERE RestaurantId=? AND (Name LIKE ? OR Phone LIKE ?) ORDER BY UpdatedAt DESC,CustomerId DESC''',
-        user['RestaurantId'],'%'+query+'%','%'+query+'%')
+        user['RestaurantId'],'%'+query+'%','%'+phone_query+'%')
 
 
 def save_customer(c,user,oid,p,required=False):

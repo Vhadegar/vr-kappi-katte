@@ -79,7 +79,7 @@ def initialize():
     try:
         for filename in ['01_Create_VR_Kappi_Katte.sql', '02_Seed_VR_Kappi_Katte.sql',
                          '03_Billing_Procedures.sql', '06_FastAPI_Sessions.sql',
-                         '08_Cashflow_Expenses_Inventory.sql', '10_Multi_Item_Purchases.sql', '12_Customers_Pending_Partial_Payments.sql', '14_Parcel_Orders.sql', '15_Offers_Loyalty.sql', '17_Successful_Order_Numbers.sql', '18_Customer_Portal.sql','20_Google_Customer_Login.sql','22_Counter_Mobile_Orders.sql','24_Offer_Editing.sql','26_Order_Offer_Selection.sql','28_Menu_Full_Half.sql']:
+                         '08_Cashflow_Expenses_Inventory.sql', '10_Multi_Item_Purchases.sql', '12_Customers_Pending_Partial_Payments.sql', '14_Parcel_Orders.sql', '15_Offers_Loyalty.sql', '17_Successful_Order_Numbers.sql', '18_Customer_Portal.sql','20_Google_Customer_Login.sql','22_Counter_Mobile_Orders.sql','24_Offer_Editing.sql','26_Order_Offer_Selection.sql','28_Menu_Full_Half.sql','30_Coupon_Offer_End.sql']:
             source = (ROOT / 'outputs' / 'sql' / filename).read_text(encoding='utf-8-sig')
             source = source.replace('[VR_Kappi_Katte]', '[' + name + ']').replace("N'VR_Kappi_Katte'", "N'" + name + "'")
             for batch in re.split(r'^\s*GO\s*$', source, flags=re.MULTILINE | re.IGNORECASE):

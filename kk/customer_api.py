@@ -124,7 +124,7 @@ def customer_rewards(customer: Customer):
             offer['item_names']=[names.get(mid,'Selected menu item') for mid in offer['item_ids']]
         for reward in book['coupons']+active:
             reward['reward_item_name']=names.get(reward.get('reward_item_id'),'')
-        return {'progress': book['progress'], 'coupons': book['coupons'], 'offers': active, 'today': book['today']}
+        return {'history':book['history'],'progress': book['progress'], 'coupons': book['coupons'], 'offers': active, 'today': book['today']}
 
 
 @router.post('/api/customer/checkout')

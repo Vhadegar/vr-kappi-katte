@@ -71,3 +71,5 @@ nav button[hidden]{display:none}@media(max-width:800px){.aside-bottom{display:fl
 #offerForm fieldset{border:1px solid var(--line);border-radius:8px}#offerForm [hidden]{display:none}
 
 @media print{#printArea .receipt-portal{text-align:center;break-inside:avoid;margin-top:12px}#printArea .receipt-qr{display:block;width:30mm;height:30mm;max-width:100%;margin:0 auto}#printArea .receipt-qr[hidden]{display:none}#printArea .receipt-portal p{font-size:9px}}
+
+.customer-search-results{max-height:190px;overflow:auto;display:grid;gap:6px;margin:8px 0}.customer-search-results button{display:flex;justify-content:space-between;gap:14px;text-align:left;padding:10px 12px}.customer-search-results span{color:var(--muted)}

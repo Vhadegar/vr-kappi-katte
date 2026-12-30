@@ -144,7 +144,23 @@ def edit_offer(c,user,p):
         or v['item']!=old['reward_item_id'] or v['value']!=Decimal(str(old['reward_value']))
         or v['minimum']!=Decimal(str(old['minimum_spend'])) or v['valid_days']!=old['valid_days'] or v['code']!=old['code'])
     if old['has_activity'] and changed:
-        raise ValueError('This offer already has stamps, coupons or selected orders. Edit its name/dates, or create a new scheme to change its target or reward.')
+        if p.get('confirm_revision') is not True:
+            raise ValueError('This offer already has stamps, coupons or selected orders. Confirm a revised version to change its earning rules safely.')
+        if v['kind']=='FESTIVAL' and v['code']==old['code']:
+            raise ValueError('Use a new festival code for the revised offer. Existing coupons keep their original code.')
+        old_ids={f['id'] for f in offer_list(c,user)['offers']}
+        new_payload={**p,'action':'create','request_id':str(uuid4())}
+        for key in ('id','revision','has_activity','confirm_revision'):new_payload.pop(key,None)
+        result=save_offer(c,user,new_payload)
+        new_id=next(f['id'] for f in result['offers'] if f['id'] not in old_ids)
+        if v['kind']=='FESTIVAL':
+            # Stop new claims while keeping already-issued festival coupons redeemable.
+            c.execute('UPDATE dbo.LoyaltyOffers SET IsDeleted=1 WHERE RestaurantId=? AND OfferId=?',rid,oid)
+        else:c.execute('UPDATE dbo.LoyaltyOffers SET IsEnabled=0 WHERE RestaurantId=? AND OfferId=?',rid,oid)
+        audit(c,user,'REVISE_OFFER','OFFER',oid,{'new_offer_id':new_id,'previous_stamps_and_coupons_preserved':True})
+        result=offer_list(c,user)
+        result['revision_created']={'previous_offer_id':oid,'new_offer_id':new_id}
+        return result
     for mid in set(v['ids']+([v['item']] if v['item'] else [])):
         if not one(c,"SELECT MenuItemId FROM dbo.MenuItems WHERE RestaurantId=? AND MenuItemId=? AND CategoryCode IN ('VEG','EGG','BEVERAGES')",rid,mid):
             raise ValueError('Choose items from this cafe menu.')
@@ -156,6 +172,7 @@ def edit_offer(c,user,p):
         c.execute('DELETE FROM dbo.LoyaltyOfferItems WHERE RestaurantId=? AND OfferId=?',rid,oid)
         for mid in v['ids'] if v['kind']=='STAMPS' else []:
             c.execute('INSERT dbo.LoyaltyOfferItems(RestaurantId,OfferId,MenuItemId) VALUES(?,?,?)',rid,oid,mid)
+    c.execute("UPDATE dbo.LoyaltyCoupons SET ExpiresOn=? WHERE OfferId=? AND Status IN('AVAILABLE','RESERVED') AND ExpiresOn>?",v['ends'],oid,v['ends'])
     audit(c,user,'EDIT_OFFER','OFFER',oid,{'name':v['name'],'starts_on':v['starts'],'ends_on':v['ends']})
     return offer_list(c,user)
 
@@ -184,7 +201,7 @@ def customer_book(c, user, phone):
                 continue
             earned = one(c, 'SELECT COALESCE(SUM(Quantity),0) AS n FROM dbo.LoyaltyEarnings WHERE RestaurantId=? AND OfferId=? AND CustomerId=?', user['RestaurantId'], offer['id'], customer['id'])['n']
             progress.append(dict(offer_id=offer['id'], name=offer['name'], count=int(earned) % offer['target'],
-                                 target=offer['target'], total=int(earned), ends_on=offer['ends_on'],
+                                 target=offer['target'], total=int(earned),completed_cards=int(earned)//offer['target'], ends_on=offer['ends_on'],
                                  enabled=offer['enabled'], starts_on=offer['starts_on'], active=bool(offer['enabled'] and offer['starts_on'] <= data['today'] <= offer['ends_on'])))
         coupons = rows(c, '''SELECT CouponId AS id,OfferId AS offer_id,Code AS code,Name AS name,RewardKind AS reward_kind,
             RewardItemId AS reward_item_id,RewardValue AS reward_value,MinimumSpend AS minimum_spend,
@@ -195,14 +212,23 @@ def customer_book(c, user, phone):
         for coupon in coupons:
             coupon['reserved_order_number']=display_number(c,user['RestaurantId'],coupon['reserved_order_id']) if coupon['reserved_order_id'] else None
             coupon['redeemed_order_number']=display_number(c,user['RestaurantId'],coupon['redeemed_order_id']) if coupon['redeemed_order_id'] else None
-        history = rows(c, '''SELECT TOP(50) o.SuccessfulNumber AS order_number,e.OrderId AS order_id,e.Quantity AS quantity,e.EarnedAt AS earned_at,
+        history = rows(c, '''SELECT TOP(50) o.SuccessfulNumber AS order_number,e.OfferId AS offer_id,e.OrderId AS order_id,e.Quantity AS quantity,e.EarnedAt AS earned_at,
             f.Name AS name FROM dbo.LoyaltyEarnings e JOIN dbo.LoyaltyOffers f ON f.OfferId=e.OfferId JOIN dbo.Orders o ON o.OrderId=e.OrderId
             WHERE e.RestaurantId=? AND e.CustomerId=? ORDER BY e.EarnedAt DESC,e.OrderId DESC''', user['RestaurantId'], customer['id'])
+        detail_rows=rows(c,"""WITH LastEarnings AS (
+            SELECT TOP(50) e.OfferId,e.OrderId FROM dbo.LoyaltyEarnings e
+            WHERE e.RestaurantId=? AND e.CustomerId=? ORDER BY e.EarnedAt DESC,e.OrderId DESC)
+            SELECT l.OfferId,l.OrderId,i.ItemName AS name,i.Unit AS unit,i.Quantity AS qty
+            FROM LastEarnings l JOIN dbo.OrderItems i ON i.OrderId=l.OrderId
+            JOIN dbo.LoyaltyOfferItems f ON f.OfferId=l.OfferId AND f.MenuItemId=i.MenuItemId AND f.RestaurantId=i.RestaurantId
+            WHERE i.UnitPrice>0 AND i.RewardCouponId IS NULL ORDER BY l.OrderId DESC,i.OrderItemId""",user['RestaurantId'],customer['id'])
+        for h in history:h['items']=[r for r in detail_rows if r['OrderId']==h['order_id'] and r['OfferId']==h['offer_id']]
     return dict(programmes=[f for f in data['offers'] if f['kind']=='STAMPS'],customer=customer, progress=progress, coupons=coupons, history=history, today=data['today'],
                 festivals=[o for o in data['offers'] if o['kind'] == 'FESTIVAL' and o['enabled'] and o['starts_on'] <= data['today'] <= o['ends_on']])
 
 
 def issue_coupon(c, user, offer, cid, number, expires, earned_order=None):
+    if offer.get('EndsOn') is not None:expires=min(expires,offer['EndsOn'])
     return one(c, '''INSERT dbo.LoyaltyCoupons(RestaurantId,OfferId,CustomerId,RewardNumber,Code,Name,
         RewardKind,RewardItemId,RewardValue,MinimumSpend,ExpiresOn,EarnedOrderId)
         OUTPUT INSERTED.CouponId VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''', user['RestaurantId'], offer['OfferId'],
