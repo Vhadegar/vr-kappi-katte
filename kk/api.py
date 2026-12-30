@@ -31,7 +31,7 @@ async def request_security(request: Request, call_next):
         except ValueError:
             return JSONResponse({'error': 'Invalid request.'}, status_code=400)
     result = await call_next(request)
-    result.headers['Cache-Control'] = 'no-store'
+    result.headers['Cache-Control'] = 'public, max-age=604800, immutable' if request.url.path.startswith('/menu-images/') and result.status_code==200 else 'no-store'
     result.headers['X-Content-Type-Options'] = 'nosniff'
     result.headers['X-Frame-Options'] = 'DENY'
     result.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin' if request.url.path.startswith('/customer') else 'no-referrer'
@@ -365,7 +365,7 @@ def apply_loyalty_sync(payload: dict,user: User):
 
 @app.get('/api/build')
 def build_info():
-    return {'release':'customer-loyalty-fixes-v4','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync','order-offer-selection','order-stamp-diagnostics']}
+    return {'release':'colour-menu-kaapi-v5','features':['offer-edit-delete','coffee-stamp-card','paid-order-sync','order-offer-selection','order-stamp-diagnostics']}
 
 
 @app.post('/api/orders/{oid}/stamp-offer')
@@ -385,3 +385,20 @@ def order_loyalty_status(user: User,number: int):
 @app.post('/api/menu-import/cafe-draft')
 def cafe_menu_draft(payload: dict,user: User):
     with connect() as c:return menu_import.cafe_draft(c,user,payload.get('mode','update'),payload.get('choices'))
+
+
+@app.get('/menu-visuals.js')
+def menu_visuals_script():
+    return FileResponse(ROOT/'static'/'menu-visuals.js',media_type='text/javascript')
+
+
+@app.get('/menu-visuals.css')
+def menu_visuals_style():
+    return FileResponse(ROOT/'static'/'menu-visuals.css',media_type='text/css')
+
+
+@app.get('/menu-images/{name}')
+def menu_product_image(name: str):
+    if name not in {'coffee.png','tea.png','cold-coffee.png','lemon.png','bun.png','maggi.png','egg-maggi.png','combo.png'}:
+        raise HTTPException(404,'Menu image not found.')
+    return FileResponse(ROOT/'static'/'menu-images'/name,media_type='image/png')

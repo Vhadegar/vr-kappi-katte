@@ -45,7 +45,7 @@ test('counter history renders paid counter bills and their loyalty alongside mob
 
 test('linked customers can add items for staff review when Razorpay is disabled',()=>{
  const dom=nodes();
- const ctx={$:s=>dom.get(s),esc:v=>v,money:v=>'INR '+v,renderCart:()=>{},document:{querySelectorAll:()=>[]},cart:new Map(),me:{linked:true},settings:{counter_ordering_enabled:true,ordering_enabled:false},menu:[{id:1,name:'Coffee',unit:'Cup',category:'BEVERAGES',price:2500}]};
+ const ctx={menuPicture:()=>'<div class="menu-picture"></div>',$:s=>dom.get(s),esc:v=>v,money:v=>'INR '+v,renderCart:()=>{},document:{querySelectorAll:()=>[]},cart:new Map(),me:{linked:true},settings:{counter_ordering_enabled:true,ordering_enabled:false},menu:[{id:1,name:'Coffee',unit:'Cup',category:'BEVERAGES',price:2500}]};
  vm.createContext(ctx);for(const name of ['cartKey','customerSizeControls'])vm.runInContext(source.split('\n').find(l=>l.startsWith('function '+name+'(')),ctx);vm.runInContext(source.match(/function renderMenu[^\n]+/)[0],ctx);
  ctx.renderMenu();const html=dom.get('#content').innerHTML;
  assert.match(html,/data-plus="1"[^>]*>\+/);
